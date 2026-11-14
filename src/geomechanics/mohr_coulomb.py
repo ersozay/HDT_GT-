@@ -5,6 +5,12 @@ Teorik temel: Bishop (1955), Newmark (1965), Infinite Slope modeli.
 """
 import numpy as np
 
+# Sonsuz şev bağıntılarında θ → 0 limiti tekildir: FS → ∞ iken sinθ → 0 ve
+# Ky = (FS − 1)·sinθ, 0·∞ belirsizliği nedeniyle sayısal olarak 0'a düşer (düz
+# arazi "en kararsız" görünür, Dn 10 m'ye kırpılır). Eğim bu tabanla sınırlanınca
+# Ky limit değerine, c'/(γz) + tanφ' (u = 0), yakınsar. Etkisi yalnız θ < 0.001°.
+MIN_SLOPE_DEG = 1e-3
+
 
 def StaticFS(
     c_prime: float | np.ndarray,
@@ -33,7 +39,7 @@ def StaticFS(
     FS : float veya ndarray  — Güvenlik faktörü
     """
     phi = np.deg2rad(phi_prime_deg)
-    theta = np.deg2rad(theta_deg)
+    theta = np.deg2rad(np.maximum(theta_deg, MIN_SLOPE_DEG))
 
     normal_stress = gamma * z * np.cos(theta) ** 2
     shear_driving = gamma * z * np.sin(theta) * np.cos(theta)
@@ -104,6 +110,6 @@ def CriticalAcceleration(
     --------
     Ky : float veya ndarray  — Kritik ivme (g cinsinden)
     """
-    theta = np.deg2rad(theta_deg)
+    theta = np.deg2rad(np.maximum(theta_deg, MIN_SLOPE_DEG))
     ky = (fs_static - 1.0) * np.sin(theta)
     return np.maximum(0.0, ky)

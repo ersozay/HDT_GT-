@@ -1,65 +1,65 @@
 {
   "critical_pga": {
     "definition": "En dik %5 hücrede (eğim ≥ 22.3°, n=7394) 6 modelin (nihai + 5 mekânsal-CV katı) ortalama P(heyelan) eğrisinin 0.5 düzeyini geçtiği PGA",
-    "critical_pga_g": 0.588,
+    "critical_pga_g": 0.594,
     "ensemble_range_g": [
-      0.5,
-      0.797
+      0.497,
+      0.682
     ],
     "bootstrap_95ci_g": [
-      0.576,
-      0.603
+      0.579,
+      0.61
     ],
-    "onset_lr1_g": 0.08,
+    "onset_lr1_g": 0.085,
     "levels": {
       "onset_lr1": {
         "level_p": 0.2857,
-        "critical_pga_g": 0.08,
+        "critical_pga_g": 0.085,
         "ensemble_bootstrap_95ci_g": [
-          0.074,
-          0.086
+          0.079,
+          0.091
         ],
-        "median_of_models_g": 0.068,
-        "final_model_g": 0.16,
+        "median_of_models_g": 0.105,
+        "final_model_g": 0.145,
         "cv_folds_g": [
-          0.03,
-          0.043,
-          0.092,
-          0.098,
+          0.113,
+          0.04,
+          0.099,
+          0.11,
           0.02
         ],
         "model_range_g": [
           0.02,
-          0.16
+          0.145
         ],
         "final_bootstrap_95ci_g": [
-          0.153,
-          0.169
+          0.136,
+          0.153
         ]
       },
       "p05": {
         "level_p": 0.5,
-        "critical_pga_g": 0.588,
+        "critical_pga_g": 0.594,
         "ensemble_bootstrap_95ci_g": [
-          0.576,
-          0.603
+          0.579,
+          0.61
         ],
-        "median_of_models_g": 0.561,
-        "final_model_g": 0.797,
+        "median_of_models_g": 0.607,
+        "final_model_g": 0.682,
         "cv_folds_g": [
-          0.5,
-          0.563,
-          0.571,
-          0.559,
-          0.515
+          0.644,
+          0.576,
+          0.637,
+          0.541,
+          0.497
         ],
         "model_range_g": [
-          0.5,
-          0.797
+          0.497,
+          0.682
         ],
         "final_bootstrap_95ci_g": [
-          0.786,
-          0.808
+          0.67,
+          0.695
         ]
       }
     },
@@ -138,9 +138,9 @@
         "n": 33
       }
     ],
-    "spearman_binned": 0.865,
-    "spearman_binned_p": 4.8615197967595536e-08,
-    "spearman_cells": 0.133,
+    "spearman_binned": 0.87,
+    "spearman_binned_p": 3.461787327652244e-08,
+    "spearman_cells": 0.132,
     "landslide_area_prevalence": 0.00047,
     "n_bins": 24,
     "note": "Gözlenen = envanter poligonlarının ızgara hücresindeki alan oranı; model = gözlenen PGA'da P(heyelan). Aynı 0.008° ızgara."
@@ -149,27 +149,27 @@
     {
       "neg_pos_ratio": 1.0,
       "train_pos_rate": 0.501,
-      "critical_pga_at_0.5_mean": 0.407,
-      "critical_pga_at_0.5_sd": 0.049,
-      "critical_pga_onset_lr1_mean": 0.409,
-      "test_roc_auc_mean": 0.965,
+      "critical_pga_at_0.5_mean": 0.423,
+      "critical_pga_at_0.5_sd": 0.077,
+      "critical_pga_onset_lr1_mean": 0.425,
+      "test_roc_auc_mean": 0.964,
       "n_seeds": 3
     },
     {
       "neg_pos_ratio": 1.5,
       "train_pos_rate": 0.401,
-      "critical_pga_at_0.5_mean": 0.436,
-      "critical_pga_at_0.5_sd": 0.017,
-      "critical_pga_onset_lr1_mean": 0.214,
-      "test_roc_auc_mean": 0.963,
+      "critical_pga_at_0.5_mean": 0.563,
+      "critical_pga_at_0.5_sd": 0.051,
+      "critical_pga_onset_lr1_mean": 0.262,
+      "test_roc_auc_mean": 0.965,
       "n_seeds": 3
     },
     {
       "neg_pos_ratio": 2.5,
       "train_pos_rate": 0.287,
-      "critical_pga_at_0.5_mean": 0.727,
-      "critical_pga_at_0.5_sd": 0.082,
-      "critical_pga_onset_lr1_mean": 0.128,
+      "critical_pga_at_0.5_mean": 0.723,
+      "critical_pga_at_0.5_sd": 0.031,
+      "critical_pga_onset_lr1_mean": 0.139,
       "test_roc_auc_mean": 0.964,
       "n_seeds": 3
     }

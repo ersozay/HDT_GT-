@@ -298,7 +298,7 @@ export default function Methodology() {
           </li>
           <li>
             <strong>Kritik PGA (τ = 0.5) örnekleme tasarımına duyarlıdır</strong>:
-            negatif/pozitif oranı 1–1.5 iken ≈ 0.25 g, 2.5 iken ≈ 0.44 g
+            negatif/pozitif oranı 1 iken ≈ 0.42 g, 1.5 iken ≈ 0.56 g, 2.5 iken ≈ 0.72 g
             bulunur; AUC değişmez. Değer aralığıyla birlikte raporlanmalıdır.
           </li>
           <li>

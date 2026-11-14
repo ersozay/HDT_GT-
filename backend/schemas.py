@@ -1,7 +1,17 @@
 """Pydantic istek/yanıt modelleri."""
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+
+class _PgaSweep(BaseModel):
+    """PGA taraması: pga_min < pga_max olmalı (aksi hâlde boş eğri dönerdi)."""
+
+    @model_validator(mode="after")
+    def _check_range(self):
+        if self.pga_min >= self.pga_max:
+            raise ValueError("pga_min, pga_max'tan küçük olmalı")
+        return self
 
 
 class PointRequest(BaseModel):
@@ -22,7 +32,7 @@ class PointResponse(BaseModel):
     static_marginal: bool
 
 
-class CriticalRequest(BaseModel):
+class CriticalRequest(_PgaSweep):
     slope: float = Field(..., ge=0, le=89)
     elevation: float = Field(1200, ge=0, le=6000)
     aspect: float = Field(180, ge=0, le=360)
@@ -61,7 +71,7 @@ class InventoryItem(BaseModel):
     lon: float
 
 
-class NewmarkCurvesRequest(BaseModel):
+class NewmarkCurvesRequest(_PgaSweep):
     slope: float = Field(..., ge=0, le=89)
     elevation: float = Field(1000, ge=0, le=6000)
     aspect: float = Field(180, ge=0, le=360)

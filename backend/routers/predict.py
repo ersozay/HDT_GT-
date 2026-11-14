@@ -1,5 +1,5 @@
 """Tahmin uçları: tek nokta ve kritik PGA taraması."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from service import get_model
 from backend.schemas import (
@@ -40,6 +40,6 @@ def newmark_curves(req: NewmarkCurvesRequest):
 
 
 @router.get("/moisture")
-def moisture(lat: float, lon: float):
+def moisture(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
     """Noktada zemin doygunluğu: 6 Şubat 2023 (ERA5-Land) ve bugün + 3 gün tahmini (Open-Meteo)."""
     return get_model().moisture(lat=lat, lon=lon)

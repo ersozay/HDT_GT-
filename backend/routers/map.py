@@ -22,7 +22,7 @@ def overlay_png():
 
 
 @router.get("/point", response_model=LatLonResponse)
-def map_point(lat: float = Query(...), lon: float = Query(...)):
+def map_point(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180)):
     return get_model().predict_latlon(lat=lat, lon=lon)
 
 

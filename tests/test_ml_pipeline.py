@@ -94,3 +94,30 @@ def test_monotonicity_metric_and_crossing():
     grid = np.array([0.1, 0.2, 0.3])
     assert critical_pga_from_curve(grid, np.array([0.2, 0.4, 0.6]), 0.5) == pytest.approx(0.25)
     assert critical_pga_from_curve(grid, np.array([0.1, 0.2, 0.3]), 0.5) is None
+
+
+def test_delong_matches_sklearn_auc_and_detects_difference():
+    from sklearn.metrics import roc_auc_score
+    from src.evaluation.metrics import delong_test
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 2000)
+    good = y + rng.normal(0, 0.8, 2000)
+    bad = y + rng.normal(0, 3.0, 2000)
+    r = delong_test(y, good, bad)
+    assert r["auc1"] == pytest.approx(roc_auc_score(y, good))
+    assert r["auc2"] == pytest.approx(roc_auc_score(y, bad))
+    assert r["p_value"] < 1e-6
+    assert delong_test(y, good, good)["delta"] == 0.0
+
+
+def test_block_bootstrap_keeps_blocks_whole_and_calibration_ece():
+    from src.evaluation.metrics import block_bootstrap_weights, calibration_summary, holm_adjust
+    blocks = np.repeat(np.arange(10), 5)
+    for w in block_bootstrap_weights(blocks, n_boot=20):
+        assert w.sum() == len(blocks)
+        assert all(len(set(w[blocks == b])) == 1 for b in range(10))   # blok bütün çekilir
+    p = np.linspace(0, 1, 10001)
+    y = (np.random.default_rng(1).random(p.size) < p).astype(int)   # kalibre
+    assert calibration_summary(y, p)["ece"] < 0.03
+    assert calibration_summary(y, np.clip(p + 0.3, 0, 1))["ece"] > 0.2
+    assert holm_adjust([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])

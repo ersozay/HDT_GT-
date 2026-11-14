@@ -187,6 +187,37 @@ export interface Summary {
   dn_threshold_cm: number;
 }
 
+export interface CI {
+  value: number;
+  ci95: [number, number];
+}
+
+export interface StatModel {
+  label: string;
+  roc_auc: CI;
+  pr_auc: CI;
+  brier: CI;
+  roc_auc_steep?: CI;
+  ece: number;
+  mce: number;
+}
+
+export interface StatComparison {
+  model: string;
+  label: string;
+  delta_auc: number;
+  delta_auc_ci95_block_bootstrap: [number, number];
+  p_block_bootstrap_holm: number;
+  p_delong_holm: number;
+  p_fold_wilcoxon: number | null;
+}
+
+export interface Statistics {
+  protocol: { reference_model: string; n_bootstrap: number; n_blocks: number; notes: string[] };
+  models: Record<string, StatModel>;
+  comparisons_vs_reference: StatComparison[];
+}
+
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, {
     method: "POST",
@@ -289,6 +320,7 @@ export const api = {
   summary: () => get<Summary>("/api/results/summary"),
   validation: () => get<Validation>("/api/results/validation"),
   benchmark: () => get<Benchmark>("/api/results/benchmark"),
+  statistics: () => get<Statistics>("/api/results/statistics"),
   criticalReport: () => get<CriticalPgaReport>("/api/results/critical-pga"),
   fem: () => get<FemPilot[]>("/api/results/fem"),
   figureUrl: (name: string) => `/api/figures/${name}`,

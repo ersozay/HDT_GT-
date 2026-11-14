@@ -154,8 +154,8 @@ def run(models, n_folds=5, epochs=120, block_deg=0.25, n_mono=2000):
                   f"steep={met.get('roc_auc_steep', float('nan')):.3f} "
                   f"F1={met['f1']:.3f} mono={met.get('mono_violation_rate', float('nan')):.3f} "
                   f"({met['fit_s']}s)", flush=True)
+            oof.setdefault(name, np.full(len(df), np.nan))[te] = p_te
             if name in ("pinn_v2", "pinn_v2_L"):
-                oof.setdefault(name, np.full(len(df), np.nan))[te] = p_te
                 import torch
                 d = ens_dir / name
                 d.mkdir(parents=True, exist_ok=True)
@@ -188,9 +188,22 @@ def run(models, n_folds=5, epochs=120, block_deg=0.25, n_mono=2000):
     (RESULTS_DIR / "benchmark_summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False))
     for name, o in oof.items():
-        pd.DataFrame({"oof_p": o, "label": y, "block": blocks,
-                      "lon": df["lon"], "lat": df["lat"]}).to_parquet(
-            RESULTS_DIR / f"oof_{name}.parquet", index=False)
+        if name in ("pinn_v2", "pinn_v2_L"):
+            pd.DataFrame({"oof_p": o, "label": y, "block": blocks,
+                          "lon": df["lon"], "lat": df["lat"]}).to_parquet(
+                RESULTS_DIR / f"oof_{name}.parquet", index=False)
+    # Tüm modellerin katlar-dışı tahminleri (scripts/18 istatistiksel testleri için)
+    oof_all = RESULTS_DIR / "oof_all.parquet"
+    tab = pd.DataFrame({"label": y, "block": blocks, "slope_deg": slope})
+    if oof_all.exists():
+        prev = pd.read_parquet(oof_all)
+        if len(prev) == len(tab) and (prev["label"].to_numpy() == y).all():
+            for c in prev.columns:
+                if c.startswith("p_") and c[2:] not in oof:
+                    tab[c] = prev[c].to_numpy()
+    for name, o in oof.items():
+        tab[f"p_{name}"] = o.astype(np.float32)
+    tab.to_parquet(oof_all, index=False)
     np.save(RESULTS_DIR / "pga_curves.npy",
             {k: np.array(v) for k, v in curves.items()}, allow_pickle=True)
 

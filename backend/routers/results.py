@@ -2,12 +2,10 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from service import get_model
 from backend.schemas import LithologyItem
-
-from fastapi import HTTPException
 
 router = APIRouter(prefix="/api", tags=["results"])
 
@@ -25,7 +23,7 @@ def _read_json(path: Path):
 
 @router.get("/results/summary")
 def results_summary():
-    metrics = json.loads(_METRICS.read_text())
+    metrics = _read_json(_METRICS)
     info = get_model().info()
     metrics["model_epoch"] = info["epoch"]
     metrics["model_val_auc"] = round(info["val_auc"], 3)
@@ -86,6 +84,12 @@ def results_newmark_sim():
 def results_newmark_sim_validation():
     return _read_json(_RESULTS / "newmark_th_validation.json")
 
+
+
+@router.get("/results/statistics")
+def results_statistics():
+    """Blok-bootstrap GA, DeLong / kat-eşli testler ve kalibrasyon (scripts/18)."""
+    return _read_json(_RESULTS / "statistical_evaluation.json")
 
 
 @router.get("/results/rainfall")

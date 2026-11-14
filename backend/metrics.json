@@ -1,27 +1,27 @@
 {
   "model_version": "pinn_v2_L",
   "roc_auc": 0.966,
-  "roc_auc_steep": 0.914,
-  "pr_auc": 0.92,
-  "accuracy": 0.911,
-  "recall": 0.769,
-  "precision": 0.894,
-  "f1": 0.826,
-  "kappa": 0.767,
+  "roc_auc_steep": 0.919,
+  "pr_auc": 0.919,
+  "accuracy": 0.914,
+  "recall": 0.819,
+  "precision": 0.861,
+  "f1": 0.84,
+  "kappa": 0.78,
   "brier": 0.071,
-  "mono_violation_rate": 0.001,
-  "critical_pga_ml": 0.588,
+  "mono_violation_rate": 0.0,
+  "critical_pga_ml": 0.594,
   "n_samples": 89397,
   "landslide_ratio": 0.286,
   "n_features": 54,
-  "threshold": 0.48,
+  "threshold": 0.45,
   "shap_order": [
-    "elevation_m",
     "pga_g",
-    "log_tri",
+    "elevation_m",
     "slope_deg",
-    "log_relief",
-    "litoloji (one-hot toplam)"
+    "litoloji (one-hot toplam)",
+    "log_tri",
+    "log_relief"
   ],
   "split": "mekânsal blok (0.25°) 3'lü (train/val/test)",
   "earthquake": "Kahramanmaraş 6 Şubat 2023 (Mw7.8 + Mw7.5)",
@@ -33,55 +33,55 @@
   },
   "cv": {
     "roc_auc": {
-      "mean": 0.9652,
-      "std": 0.0133
+      "mean": 0.9647,
+      "std": 0.0131
     },
     "pr_auc": {
-      "mean": 0.9135,
-      "std": 0.0291
+      "mean": 0.9117,
+      "std": 0.0263
     },
     "f1": {
-      "mean": 0.8297,
-      "std": 0.0435
+      "mean": 0.8294,
+      "std": 0.0423
     },
     "precision": {
-      "mean": 0.8497,
-      "std": 0.0351
+      "mean": 0.8542,
+      "std": 0.0313
     },
     "recall": {
-      "mean": 0.8157,
-      "std": 0.0891
+      "mean": 0.8109,
+      "std": 0.0866
     },
     "kappa": {
-      "mean": 0.7647,
-      "std": 0.0542
+      "mean": 0.7649,
+      "std": 0.0516
     },
     "brier": {
-      "mean": 0.078,
-      "std": 0.0078
+      "mean": 0.0773,
+      "std": 0.0083
     },
     "roc_auc_steep": {
-      "mean": 0.9092,
-      "std": 0.0216
+      "mean": 0.9059,
+      "std": 0.0233
     },
     "mono_violation_rate": {
       "mean": 0.0,
       "std": 0.0
     },
     "mono_mean_drop": {
-      "mean": 0.0,
-      "std": 0.0001
+      "mean": 0.0001,
+      "std": 0.0003
     }
   },
   "critical_pga": {
-    "critical_pga_g": 0.588,
+    "critical_pga_g": 0.594,
     "ensemble_range_g": [
-      0.5,
-      0.797
+      0.497,
+      0.682
     ],
     "bootstrap_95ci_g": [
-      0.576,
-      0.603
+      0.579,
+      0.61
     ],
     "newmark_critical_pga_g": 1.293,
     "steep_slope_threshold_deg": 22.3,
@@ -90,52 +90,52 @@
     "levels": {
       "onset_lr1": {
         "level_p": 0.2857,
-        "critical_pga_g": 0.08,
+        "critical_pga_g": 0.085,
         "ensemble_bootstrap_95ci_g": [
-          0.074,
-          0.086
+          0.079,
+          0.091
         ],
-        "median_of_models_g": 0.068,
-        "final_model_g": 0.16,
+        "median_of_models_g": 0.105,
+        "final_model_g": 0.145,
         "cv_folds_g": [
-          0.03,
-          0.043,
-          0.092,
-          0.098,
+          0.113,
+          0.04,
+          0.099,
+          0.11,
           0.02
         ],
         "model_range_g": [
           0.02,
-          0.16
+          0.145
         ],
         "final_bootstrap_95ci_g": [
-          0.153,
-          0.169
+          0.136,
+          0.153
         ]
       },
       "p05": {
         "level_p": 0.5,
-        "critical_pga_g": 0.588,
+        "critical_pga_g": 0.594,
         "ensemble_bootstrap_95ci_g": [
-          0.576,
-          0.603
+          0.579,
+          0.61
         ],
-        "median_of_models_g": 0.561,
-        "final_model_g": 0.797,
+        "median_of_models_g": 0.607,
+        "final_model_g": 0.682,
         "cv_folds_g": [
-          0.5,
-          0.563,
-          0.571,
-          0.559,
-          0.515
+          0.644,
+          0.576,
+          0.637,
+          0.541,
+          0.497
         ],
         "model_range_g": [
-          0.5,
-          0.797
+          0.497,
+          0.682
         ],
         "final_bootstrap_95ci_g": [
-          0.786,
-          0.808
+          0.67,
+          0.695
         ]
       }
     }
@@ -145,7 +145,7 @@
     "split": "rastgele poligon ayrımı",
     "note": "v1 (Temmuz 2026) sonucu; komşu poligon sızıntısı nedeniyle iyimser."
   },
-  "critical_pga_p05": 0.588,
+  "critical_pga_p05": 0.594,
   "empirical_validation": {
     "empirical_critical_pga_fr1_g": 0.085,
     "empirical_fr_steep": [
@@ -215,9 +215,9 @@
         "n": 33
       }
     ],
-    "spearman_binned": 0.865,
-    "spearman_binned_p": 4.8615197967595536e-08,
-    "spearman_cells": 0.133,
+    "spearman_binned": 0.87,
+    "spearman_binned_p": 3.461787327652244e-08,
+    "spearman_cells": 0.132,
     "landslide_area_prevalence": 0.00047,
     "n_bins": 24,
     "note": "Gözlenen = envanter poligonlarının ızgara hücresindeki alan oranı; model = gözlenen PGA'da P(heyelan). Aynı 0.008° ızgara."
@@ -226,27 +226,27 @@
     {
       "neg_pos_ratio": 1.0,
       "train_pos_rate": 0.501,
-      "critical_pga_at_0.5_mean": 0.407,
-      "critical_pga_at_0.5_sd": 0.049,
-      "critical_pga_onset_lr1_mean": 0.409,
-      "test_roc_auc_mean": 0.965,
+      "critical_pga_at_0.5_mean": 0.423,
+      "critical_pga_at_0.5_sd": 0.077,
+      "critical_pga_onset_lr1_mean": 0.425,
+      "test_roc_auc_mean": 0.964,
       "n_seeds": 3
     },
     {
       "neg_pos_ratio": 1.5,
       "train_pos_rate": 0.401,
-      "critical_pga_at_0.5_mean": 0.436,
-      "critical_pga_at_0.5_sd": 0.017,
-      "critical_pga_onset_lr1_mean": 0.214,
-      "test_roc_auc_mean": 0.963,
+      "critical_pga_at_0.5_mean": 0.563,
+      "critical_pga_at_0.5_sd": 0.051,
+      "critical_pga_onset_lr1_mean": 0.262,
+      "test_roc_auc_mean": 0.965,
       "n_seeds": 3
     },
     {
       "neg_pos_ratio": 2.5,
       "train_pos_rate": 0.287,
-      "critical_pga_at_0.5_mean": 0.727,
-      "critical_pga_at_0.5_sd": 0.082,
-      "critical_pga_onset_lr1_mean": 0.128,
+      "critical_pga_at_0.5_mean": 0.723,
+      "critical_pga_at_0.5_sd": 0.031,
+      "critical_pga_onset_lr1_mean": 0.139,
       "test_roc_auc_mean": 0.964,
       "n_seeds": 3
     }

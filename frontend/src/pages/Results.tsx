@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { api, Benchmark, CriticalPgaReport, FemPilot, Summary } from "../api/client";
+import { api, Benchmark, CriticalPgaReport, FemPilot, Statistics, Summary } from "../api/client";
 import { Card, CardTitle } from "../components/Card";
 import MetricCard from "../components/MetricCard";
 import Spinner from "../components/Spinner";
 
 const FIGURES = [
   { key: "benchmark_auc", label: "Model Karşılaştırması", desc: "Mekânsal blok CV — ROC-AUC (tüm test ve yalnız dik arazi), 5 kat ort. ± std" },
+  { key: "auc_bootstrap_ci", label: "AUC güven aralığı", desc: "Havuzlanmış katlar-dışı ROC-AUC ve %95 mekânsal blok-bootstrap güven aralığı" },
+  { key: "calibration_reliability", label: "Kalibrasyon", desc: "Güvenilirlik eğrisi (tahmin edilen olasılık × gözlenen heyelan oranı) ve ECE" },
   { key: "benchmark_consistency", label: "Doğruluk × Fizik", desc: "AUC ile PGA-monotonluk ihlali düzlemi — sol üst en iyi" },
   { key: "benchmark_pga_response", label: "PGA Tepkisi", desc: "Kısıtsız modellerde PGA artınca olasılık düşebiliyor; PINN v2 fizikle tutarlı" },
   { key: "critical_pga_uncertainty", label: "Kritik PGA", desc: "6 model (nihai + 5 CV katı) ortalama eğrisi, belirsizlik bandı ve Newmark referansı" },
@@ -31,6 +33,14 @@ const ORDER = [
   "pinn_v2", "gbm_mono", "pinn_v1", "mlp", "gbm", "rf", "logreg", "newmark", "pinn_v2_nophysfeat",
 ];
 const f3 = (v?: number | null) => (v == null ? "—" : v.toFixed(3));
+const fp = (v?: number | null) => (v == null ? "—" : v < 0.001 ? "< 0.001" : v.toFixed(3));
+const UNCONSTRAINED = ["rf", "gbm", "rf_L", "gbm_L"];
+
+function violationRange(b: Benchmark): string {
+  const v = UNCONSTRAINED.map((k) => b.models[k]?.mono_violation_rate?.mean).filter((x): x is number => x != null);
+  if (!v.length) return "—";
+  return `%${Math.round(100 * Math.min(...v))}–${Math.round(100 * Math.max(...v))}`;
+}
 const f2 = (v?: number | null) => (v == null ? "—" : v.toFixed(2));
 
 export default function Results() {
@@ -38,6 +48,7 @@ export default function Results() {
   const [b, setB] = useState<Benchmark | null>(null);
   const [c, setC] = useState<CriticalPgaReport | null>(null);
   const [fem, setFem] = useState<FemPilot[] | null>(null);
+  const [st, setSt] = useState<Statistics | null>(null);
   const [tab, setTab] = useState(FIGURES[0].key);
 
   useEffect(() => {
@@ -45,6 +56,7 @@ export default function Results() {
     api.benchmark().then(setB).catch(() => {});
     api.criticalReport().then(setC).catch(() => {});
     api.fem().then(setFem).catch(() => {});
+    api.statistics().then(setSt).catch(() => {});
   }, []);
 
   const active = FIGURES.find((f) => f.key === tab)!;
@@ -81,7 +93,7 @@ export default function Results() {
             label="Fizik ihlali"
             value={`${(100 * (cv?.mono_violation_rate?.mean ?? s.mono_violation_rate ?? 0)).toFixed(1)}%`}
             accent="emerald"
-            sub="PGA artınca P düşen örnek oranı (kısıtsız MLP ≈ %57)"
+            sub={`PGA artınca P düşen örnek oranı${b ? ` (kısıtsız modeller ${violationRange(b)})` : ""}`}
           />
           <MetricCard label="F1 Skoru" value={s.f1.toFixed(2)} accent="amber" sub={`Recall ${(s.recall * 100).toFixed(0)}% · Precision ${(s.precision * 100).toFixed(0)}%`} />
           <MetricCard label="Kappa" value={(s.kappa ?? 0).toFixed(2)} accent="violet" sub={`Brier ${(s as Summary & { brier?: number }).brier?.toFixed(3) ?? "—"}`} />
@@ -142,9 +154,9 @@ export default function Results() {
             </table>
             <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               "+ katmanlar": açık kaynak ek katmanlar (pürüzlülük, rölyef, eğrilik, TWI, dereye ve faya
-              uzaklık, Vs30, kil/kum, arazi örtüsü) eklenmiş aynı model — tüm modellerde AUC ≈ 0,95 → 0,965.
-              Öğrenen modeller benzer ayırma gücüne ulaşır (fark &lt; 1 std); ayırt edici olan fiziksel
-              tutarlılıktır. Kısıtsız RF/GBM/MLP örneklerin %56–73'ünde PGA arttıkça heyelan olasılığını
+              uzaklık, Vs30, kil/kum, arazi örtüsü) eklenmiş aynı model.
+              Öğrenen modeller benzer ayırma gücüne ulaşır; ayırt edici olan fiziksel
+              tutarlılıktır. Kısıtsız RF/GBM örneklerin {violationRange(b)}'ünde PGA arttıkça heyelan olasılığını
               düşürür — Kritik PGA taraması için kabul edilemez. Fizik kısıtlı modeller (PINN v2, monoton GBM)
               bu ihlali ~%0'a indirir.
               {b.reference_polygon_split_pinn_v2 && (
@@ -157,6 +169,16 @@ export default function Results() {
           </div>
         ) : (
           <p className="text-sm text-slate-500">Karşılaştırma sonucu yok — scripts/09_benchmark.py çalıştırın.</p>
+        )}
+      </Card>
+
+      {/* İstatistiksel anlamlılık ve kalibrasyon */}
+      <Card>
+        <CardTitle hint="Katlar-dışı tahminler · 0.25° blok bootstrap · Holm düzeltmeli p">
+          Güven Aralıkları, Anlamlılık ve Kalibrasyon
+        </CardTitle>
+        {st ? <StatsTable st={st} /> : (
+          <p className="text-sm text-slate-500">İstatistik sonucu yok — scripts/18_statistical_evaluation.py çalıştırın.</p>
         )}
       </Card>
 
@@ -346,6 +368,62 @@ export default function Results() {
           )}
         </Card>
       </div>
+    </div>
+  );
+}
+
+function StatsTable({ st }: { st: Statistics }) {
+  const ref = st.protocol.reference_model;
+  const cmp = Object.fromEntries(st.comparisons_vs_reference.map((c) => [c.model, c]));
+  const keys = ORDER.filter((k) => st.models[k]);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[760px] text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <th className="py-2 pr-3">Model</th>
+            <th className="py-2 pr-3 text-right">AUC [%95 GA]</th>
+            <th className="py-2 pr-3 text-right">Dik arazi AUC [%95 GA]</th>
+            <th className="py-2 pr-3 text-right">ECE</th>
+            <th className="py-2 pr-3 text-right">ΔAUC (nihai − model) [%95 GA]</th>
+            <th className="py-2 pr-3 text-right">p (bootstrap)</th>
+            <th className="py-2 text-right">p (DeLong)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k) => {
+            const m = st.models[k];
+            const c = cmp[k];
+            const sig = c && c.p_block_bootstrap_holm < 0.05;
+            return (
+              <tr key={k} className={`border-b border-slate-100 dark:border-slate-800/60 ${k === ref ? "bg-brand-50 font-semibold dark:bg-brand-900/20" : ""}`}>
+                <td className="py-2 pr-3 text-slate-800 dark:text-slate-100">{m.label}</td>
+                <td className="py-2 pr-3 text-right tabular-nums">
+                  {f3(m.roc_auc.value)} <span className="text-xs text-slate-400">[{f3(m.roc_auc.ci95[0])}, {f3(m.roc_auc.ci95[1])}]</span>
+                </td>
+                <td className="py-2 pr-3 text-right tabular-nums">
+                  {m.roc_auc_steep ? <>{f3(m.roc_auc_steep.value)} <span className="text-xs text-slate-400">[{f3(m.roc_auc_steep.ci95[0])}, {f3(m.roc_auc_steep.ci95[1])}]</span></> : "—"}
+                </td>
+                <td className="py-2 pr-3 text-right tabular-nums">{f3(m.ece)}</td>
+                <td className="py-2 pr-3 text-right tabular-nums">
+                  {c ? <>{c.delta_auc >= 0 ? "+" : ""}{f3(c.delta_auc)} <span className="text-xs text-slate-400">[{f3(c.delta_auc_ci95_block_bootstrap[0])}, {f3(c.delta_auc_ci95_block_bootstrap[1])}]</span></> : "referans"}
+                </td>
+                <td className={`py-2 pr-3 text-right tabular-nums ${c ? (sig ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500") : ""}`}>
+                  {c ? fp(c.p_block_bootstrap_holm) : "—"}
+                </td>
+                <td className="py-2 text-right tabular-nums">{c ? fp(c.p_delong_holm) : "—"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+        <li>
+          Birincil test mekânsal blok bootstrap'tır ({st.protocol.n_bootstrap} tekrar, {st.protocol.n_blocks} blok):
+          GA sıfırı içermiyorsa fark anlamlıdır.
+        </li>
+        {st.protocol.notes.map((n) => <li key={n}>{n}</li>)}
+      </ul>
     </div>
   );
 }

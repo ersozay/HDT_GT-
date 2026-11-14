@@ -72,3 +72,13 @@ def test_rigid_block_monotone_in_scale():
     acc = rng.normal(0, 0.15, 4000)
     d, _, _ = rigid_block_both_directions([acc], 0.01, np.full(3, 0.1), np.array([0.5, 1.0, 2.0]))
     assert d[0] <= d[1] <= d[2]
+
+
+def test_flat_ground_has_finite_ky_and_no_displacement():
+    # θ → 0 limiti: Ky = c'/(γz) + tanφ' (u = 0); düz arazi kaymaz
+    import numpy as np
+    from src.geomechanics.newmark import NewmarkDisplacement
+    for th in (0.0, 1e-5):
+        ky = float(CriticalAcceleration(StaticFS(10.0, 30.0, 19.0, 5.0, th), th))
+        assert ky == pytest.approx(10.0 / (19.0 * 5.0) + np.tan(np.deg2rad(30.0)), rel=1e-4)
+        assert float(NewmarkDisplacement(ky, 0.5)) == 0.0

@@ -116,3 +116,91 @@ def critical_pga_from_curve(grid: np.ndarray, curve: np.ndarray, level: float) -
     if y1 == y0:
         return float(x1)
     return float(x0 + (level - y0) * (x1 - x0) / (y1 - y0))
+
+
+# ---------------------------------------------------------------------- #
+# İstatistiksel çıkarım: DeLong, mekânsal blok bootstrap, kalibrasyon
+# ---------------------------------------------------------------------- #
+def _midrank(x: np.ndarray) -> np.ndarray:
+    order = np.argsort(x, kind="mergesort")
+    xs = x[order]
+    n = len(x)
+    ranks = np.empty(n, dtype=float)
+    i = 0
+    while i < n:
+        j = i
+        while j < n and xs[j] == xs[i]:
+            j += 1
+        ranks[i:j] = 0.5 * (i + j - 1) + 1.0
+        i = j
+    out = np.empty(n, dtype=float)
+    out[order] = ranks
+    return out
+
+
+def delong_test(y: np.ndarray, p1: np.ndarray, p2: np.ndarray) -> dict:
+    """
+    İki korelasyonlu ROC-AUC için DeLong testi (DeLong ve ark. 1988; hızlı
+    algoritma: Sun ve Xu 2014). Aynı örnekler üzerinde iki modelin AUC farkı.
+
+    Not: Örneklerin bağımsızlığını varsayar; mekânsal otokorelasyonda p-değeri
+    iyimserdir — blok bootstrap ile birlikte raporlanmalıdır.
+    """
+    from scipy.stats import norm
+    y = np.asarray(y).astype(int)
+    pos, neg = y == 1, y == 0
+    m, n = int(pos.sum()), int(neg.sum())
+    aucs, v10, v01 = [], [], []
+    for p in (np.asarray(p1, float), np.asarray(p2, float)):
+        tx, ty, tz = _midrank(p[pos]), _midrank(p[neg]), _midrank(np.concatenate([p[pos], p[neg]]))
+        aucs.append((tz[:m].sum() - m * (m + 1) / 2) / (m * n))
+        v10.append((tz[:m] - tx) / n)
+        v01.append(1.0 - (tz[m:] - ty) / m)
+    s10, s01 = np.cov(np.vstack(v10)), np.cov(np.vstack(v01))
+    var = (s10[0, 0] + s10[1, 1] - 2 * s10[0, 1]) / m + (s01[0, 0] + s01[1, 1] - 2 * s01[0, 1]) / n
+    diff = aucs[0] - aucs[1]
+    z = diff / np.sqrt(var) if var > 0 else np.inf * np.sign(diff)
+    return {"auc1": float(aucs[0]), "auc2": float(aucs[1]), "delta": float(diff),
+            "z": float(z), "p_value": float(2 * norm.sf(abs(z)))}
+
+
+def block_bootstrap_weights(blocks: np.ndarray, n_boot: int = 1000, seed: int = 0):
+    """
+    Mekânsal blok bootstrap: blokları iadeli çekip her örneğe bloğunun çekilme
+    sayısını ağırlık olarak verir (Künsch 1989; kümelenmiş verinin bağımlılığı korunur).
+    """
+    uniq, inv = np.unique(blocks, return_inverse=True)
+    rng = np.random.default_rng(seed)
+    for _ in range(n_boot):
+        counts = np.bincount(rng.integers(0, len(uniq), len(uniq)), minlength=len(uniq))
+        yield counts[inv].astype(float)
+
+
+def calibration_summary(y: np.ndarray, p: np.ndarray, n_bins: int = 10) -> dict:
+    """Güvenilirlik eğrisi (eşit genişlikli kutular) + ECE / MCE."""
+    y = np.asarray(y, float)
+    p = np.clip(np.asarray(p, float), 0, 1)
+    idx = np.minimum((p * n_bins).astype(int), n_bins - 1)
+    rows, ece, mce = [], 0.0, 0.0
+    for b in range(n_bins):
+        m = idx == b
+        if not m.any():
+            continue
+        gap = abs(p[m].mean() - y[m].mean())
+        ece += m.mean() * gap
+        mce = max(mce, gap)
+        rows.append({"bin": b, "n": int(m.sum()), "p_mean": float(p[m].mean()),
+                     "obs_rate": float(y[m].mean())})
+    return {"ece": float(ece), "mce": float(mce), "bins": rows}
+
+
+def holm_adjust(pvals: list[float]) -> list[float]:
+    """Holm–Bonferroni düzeltmesi (çoklu karşılaştırma)."""
+    p = np.asarray(pvals, float)
+    order = np.argsort(p)
+    adj = np.empty_like(p)
+    running = 0.0
+    for k, i in enumerate(order):
+        running = max(running, min(1.0, (len(p) - k) * p[i]))
+        adj[i] = running
+    return [float(x) for x in adj]

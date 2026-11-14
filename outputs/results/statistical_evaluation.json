@@ -1,0 +1,1177 @@
+{
+  "protocol": {
+    "source": "scripts/09 mekânsal blok CV katlar-dışı tahminleri (OOF), 0.25° bloklar",
+    "n_samples": 89397,
+    "n_blocks": 165,
+    "n_bootstrap": 1000,
+    "steep_deg": 15.0,
+    "reference_model": "pinn_v2_L",
+    "primary_test": "blok bootstrap ΔAUC (mekânsal bağımlılığı korur); Holm düzeltmeli",
+    "notes": [
+      "Bootstrap p'nin çözünürlüğü 1/B = 0.001; Holm düzeltmesinden sonra en küçük değer 0.015 olur (gözlenen tüm çekilişlerde Δ > 0).",
+      "DeLong p-değerleri örnek bağımsızlığı varsayar; kümelenmiş heyelan verisinde iyimserdir.",
+      "Kat-eşli testlerde n = 5; Wilcoxon'un ulaşabileceği en küçük iki yönlü p 0.0625'tir.",
+      "Havuzlanmış OOF AUC, kat ortalaması AUC'dan biraz farklı olabilir (katlar arası ölçek farkı).",
+      "ECE: 10 eşit genişlikli kutu; olasılıklar %28.6 pozitif oranlı örneklem tasarımına göredir."
+    ]
+  },
+  "models": {
+    "newmark": {
+      "label": "Newmark (saf fizik)",
+      "roc_auc": {
+        "value": 0.7233,
+        "ci95": [
+          0.6704,
+          0.7807
+        ]
+      },
+      "pr_auc": {
+        "value": 0.5585,
+        "ci95": [
+          0.453,
+          0.6434
+        ]
+      },
+      "brier": {
+        "value": 0.2121,
+        "ci95": [
+          0.1468,
+          0.2689
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.6636,
+        "ci95": [
+          0.6033,
+          0.7368
+        ]
+      },
+      "ece": 0.2162,
+      "mce": 0.4805,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 75901,
+          "p_mean": 0.0023528797032591428,
+          "obs_rate": 0.19995783981765722
+        },
+        {
+          "bin": 1,
+          "n": 2335,
+          "p_mean": 0.1468717739528456,
+          "obs_rate": 0.6274089935760171
+        },
+        {
+          "bin": 2,
+          "n": 2157,
+          "p_mean": 0.25130430753025457,
+          "obs_rate": 0.6995827538247567
+        },
+        {
+          "bin": 3,
+          "n": 2025,
+          "p_mean": 0.34807732230351296,
+          "obs_rate": 0.7565432098765432
+        },
+        {
+          "bin": 4,
+          "n": 1362,
+          "p_mean": 0.4460253118374624,
+          "obs_rate": 0.788546255506608
+        },
+        {
+          "bin": 5,
+          "n": 902,
+          "p_mean": 0.5458910333079403,
+          "obs_rate": 0.8470066518847007
+        },
+        {
+          "bin": 6,
+          "n": 580,
+          "p_mean": 0.6466880053281784,
+          "obs_rate": 0.8637931034482759
+        },
+        {
+          "bin": 7,
+          "n": 247,
+          "p_mean": 0.742177136272554,
+          "obs_rate": 0.805668016194332
+        },
+        {
+          "bin": 8,
+          "n": 152,
+          "p_mean": 0.8388224726444796,
+          "obs_rate": 0.8223684210526315
+        },
+        {
+          "bin": 9,
+          "n": 3736,
+          "p_mean": 0.9985084461419179,
+          "obs_rate": 0.8554603854389722
+        }
+      ]
+    },
+    "logreg": {
+      "label": "Lojistik regresyon",
+      "roc_auc": {
+        "value": 0.9286,
+        "ci95": [
+          0.9103,
+          0.9446
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8455,
+        "ci95": [
+          0.7737,
+          0.8883
+        ]
+      },
+      "brier": {
+        "value": 0.0956,
+        "ci95": [
+          0.0788,
+          0.1105
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.855,
+        "ci95": [
+          0.8232,
+          0.8802
+        ]
+      },
+      "ece": 0.0134,
+      "mce": 0.0801
+    },
+    "rf": {
+      "label": "Random Forest",
+      "roc_auc": {
+        "value": 0.9403,
+        "ci95": [
+          0.9231,
+          0.9533
+        ]
+      },
+      "pr_auc": {
+        "value": 0.862,
+        "ci95": [
+          0.7915,
+          0.9001
+        ]
+      },
+      "brier": {
+        "value": 0.1038,
+        "ci95": [
+          0.0799,
+          0.1232
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8683,
+        "ci95": [
+          0.837,
+          0.8919
+        ]
+      },
+      "ece": 0.0886,
+      "mce": 0.2741
+    },
+    "gbm": {
+      "label": "Gradient Boosting",
+      "roc_auc": {
+        "value": 0.945,
+        "ci95": [
+          0.9312,
+          0.9565
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8687,
+        "ci95": [
+          0.8055,
+          0.9054
+        ]
+      },
+      "brier": {
+        "value": 0.0918,
+        "ci95": [
+          0.0744,
+          0.1071
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8777,
+        "ci95": [
+          0.8487,
+          0.9007
+        ]
+      },
+      "ece": 0.0505,
+      "mce": 0.1933
+    },
+    "gbm_mono": {
+      "label": "GBM + monoton kısıt",
+      "roc_auc": {
+        "value": 0.9501,
+        "ci95": [
+          0.9379,
+          0.9604
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8766,
+        "ci95": [
+          0.8202,
+          0.91
+        ]
+      },
+      "brier": {
+        "value": 0.0835,
+        "ci95": [
+          0.0686,
+          0.0965
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8845,
+        "ci95": [
+          0.858,
+          0.9054
+        ]
+      },
+      "ece": 0.0296,
+      "mce": 0.1133
+    },
+    "mlp": {
+      "label": "MLP (fiziksiz)",
+      "roc_auc": {
+        "value": 0.9434,
+        "ci95": [
+          0.9263,
+          0.956
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8728,
+        "ci95": [
+          0.8061,
+          0.9087
+        ]
+      },
+      "brier": {
+        "value": 0.0992,
+        "ci95": [
+          0.0853,
+          0.1116
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8803,
+        "ci95": [
+          0.8512,
+          0.9036
+        ]
+      },
+      "ece": 0.1028,
+      "mce": 0.2088
+    },
+    "pinn_v1": {
+      "label": "PINN v1",
+      "roc_auc": {
+        "value": 0.9425,
+        "ci95": [
+          0.9252,
+          0.9546
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8714,
+        "ci95": [
+          0.8086,
+          0.9063
+        ]
+      },
+      "brier": {
+        "value": 0.0966,
+        "ci95": [
+          0.0819,
+          0.1096
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8765,
+        "ci95": [
+          0.8504,
+          0.8996
+        ]
+      },
+      "ece": 0.0788,
+      "mce": 0.2018
+    },
+    "pinn_v2": {
+      "label": "PINN v2 (önerilen)",
+      "roc_auc": {
+        "value": 0.9459,
+        "ci95": [
+          0.9311,
+          0.9576
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8773,
+        "ci95": [
+          0.8182,
+          0.9108
+        ]
+      },
+      "brier": {
+        "value": 0.0952,
+        "ci95": [
+          0.0803,
+          0.108
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8814,
+        "ci95": [
+          0.8532,
+          0.9045
+        ]
+      },
+      "ece": 0.0805,
+      "mce": 0.2039
+    },
+    "pinn_v2_nophysfeat": {
+      "label": "PINN v2 – fizik girdisiz",
+      "roc_auc": {
+        "value": 0.9449,
+        "ci95": [
+          0.9281,
+          0.9571
+        ]
+      },
+      "pr_auc": {
+        "value": 0.8783,
+        "ci95": [
+          0.8188,
+          0.9116
+        ]
+      },
+      "brier": {
+        "value": 0.0951,
+        "ci95": [
+          0.0804,
+          0.1079
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.885,
+        "ci95": [
+          0.8592,
+          0.907
+        ]
+      },
+      "ece": 0.0793,
+      "mce": 0.2098
+    },
+    "logreg_L": {
+      "label": "Lojistik regresyon + katmanlar",
+      "roc_auc": {
+        "value": 0.9636,
+        "ci95": [
+          0.9532,
+          0.972
+        ]
+      },
+      "pr_auc": {
+        "value": 0.9118,
+        "ci95": [
+          0.8664,
+          0.9373
+        ]
+      },
+      "brier": {
+        "value": 0.068,
+        "ci95": [
+          0.0558,
+          0.0792
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.8983,
+        "ci95": [
+          0.8755,
+          0.9175
+        ]
+      },
+      "ece": 0.0126,
+      "mce": 0.0477,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 52140,
+          "p_mean": 0.01118183675948301,
+          "obs_rate": 0.01708860759493671
+        },
+        {
+          "bin": 1,
+          "n": 4757,
+          "p_mean": 0.1459377330358048,
+          "obs_rate": 0.19360941770023124
+        },
+        {
+          "bin": 2,
+          "n": 3130,
+          "p_mean": 0.24716619806834303,
+          "obs_rate": 0.29233226837060705
+        },
+        {
+          "bin": 3,
+          "n": 2534,
+          "p_mean": 0.34917473355521345,
+          "obs_rate": 0.36621941594317287
+        },
+        {
+          "bin": 4,
+          "n": 2203,
+          "p_mean": 0.44993840964934634,
+          "obs_rate": 0.43123014071720384
+        },
+        {
+          "bin": 5,
+          "n": 2181,
+          "p_mean": 0.5507237999497178,
+          "obs_rate": 0.5685465382851903
+        },
+        {
+          "bin": 6,
+          "n": 2782,
+          "p_mean": 0.6514433043882368,
+          "obs_rate": 0.6689432063263839
+        },
+        {
+          "bin": 7,
+          "n": 3619,
+          "p_mean": 0.7517056847086399,
+          "obs_rate": 0.7924841116330478
+        },
+        {
+          "bin": 8,
+          "n": 5167,
+          "p_mean": 0.8568261147860473,
+          "obs_rate": 0.8712986258951035
+        },
+        {
+          "bin": 9,
+          "n": 10884,
+          "p_mean": 0.9566755663632295,
+          "obs_rate": 0.9615950018375597
+        }
+      ]
+    },
+    "rf_L": {
+      "label": "Random Forest + katmanlar",
+      "roc_auc": {
+        "value": 0.9657,
+        "ci95": [
+          0.9542,
+          0.9738
+        ]
+      },
+      "pr_auc": {
+        "value": 0.9146,
+        "ci95": [
+          0.8638,
+          0.9417
+        ]
+      },
+      "brier": {
+        "value": 0.0882,
+        "ci95": [
+          0.0689,
+          0.1055
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.9026,
+        "ci95": [
+          0.8752,
+          0.9228
+        ]
+      },
+      "ece": 0.0924,
+      "mce": 0.3177,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 54915,
+          "p_mean": 0.013086071975661199,
+          "obs_rate": 0.021305654192843484
+        },
+        {
+          "bin": 1,
+          "n": 6436,
+          "p_mean": 0.1444949641582979,
+          "obs_rate": 0.295680546923555
+        },
+        {
+          "bin": 2,
+          "n": 4424,
+          "p_mean": 0.24886475935928645,
+          "obs_rate": 0.46609403254972875
+        },
+        {
+          "bin": 3,
+          "n": 3793,
+          "p_mean": 0.35058286883508566,
+          "obs_rate": 0.654363300817295
+        },
+        {
+          "bin": 4,
+          "n": 3603,
+          "p_mean": 0.44914236468736773,
+          "obs_rate": 0.7668609492089925
+        },
+        {
+          "bin": 5,
+          "n": 3644,
+          "p_mean": 0.5514440601763165,
+          "obs_rate": 0.858397365532382
+        },
+        {
+          "bin": 6,
+          "n": 3802,
+          "p_mean": 0.6513286133868514,
+          "obs_rate": 0.9171488690163072
+        },
+        {
+          "bin": 7,
+          "n": 4278,
+          "p_mean": 0.7498265015655391,
+          "obs_rate": 0.9654043945769051
+        },
+        {
+          "bin": 8,
+          "n": 3487,
+          "p_mean": 0.8458327159076151,
+          "obs_rate": 0.9799254373386865
+        },
+        {
+          "bin": 9,
+          "n": 1015,
+          "p_mean": 0.9292853189806632,
+          "obs_rate": 0.9852216748768473
+        }
+      ]
+    },
+    "gbm_L": {
+      "label": "Gradient Boosting + katmanlar",
+      "roc_auc": {
+        "value": 0.9648,
+        "ci95": [
+          0.954,
+          0.9731
+        ]
+      },
+      "pr_auc": {
+        "value": 0.9145,
+        "ci95": [
+          0.8665,
+          0.9415
+        ]
+      },
+      "brier": {
+        "value": 0.0785,
+        "ci95": [
+          0.0624,
+          0.0943
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.901,
+        "ci95": [
+          0.8733,
+          0.9224
+        ]
+      },
+      "ece": 0.0624,
+      "mce": 0.2696,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 59406,
+          "p_mean": 0.014192584392631626,
+          "obs_rate": 0.04071979261354072
+        },
+        {
+          "bin": 1,
+          "n": 3785,
+          "p_mean": 0.14365736819911978,
+          "obs_rate": 0.3963011889035667
+        },
+        {
+          "bin": 2,
+          "n": 2422,
+          "p_mean": 0.24770274327054287,
+          "obs_rate": 0.5173410404624278
+        },
+        {
+          "bin": 3,
+          "n": 1987,
+          "p_mean": 0.34799348031628596,
+          "obs_rate": 0.5908404630095622
+        },
+        {
+          "bin": 4,
+          "n": 1807,
+          "p_mean": 0.4513125555516609,
+          "obs_rate": 0.6668511344770337
+        },
+        {
+          "bin": 5,
+          "n": 1854,
+          "p_mean": 0.549393657631087,
+          "obs_rate": 0.7184466019417476
+        },
+        {
+          "bin": 6,
+          "n": 2270,
+          "p_mean": 0.650783673703408,
+          "obs_rate": 0.7845814977973569
+        },
+        {
+          "bin": 7,
+          "n": 2841,
+          "p_mean": 0.754706542305609,
+          "obs_rate": 0.8500527983104541
+        },
+        {
+          "bin": 8,
+          "n": 4770,
+          "p_mean": 0.8552064231981521,
+          "obs_rate": 0.9222222222222223
+        },
+        {
+          "bin": 9,
+          "n": 8255,
+          "p_mean": 0.9386859195150078,
+          "obs_rate": 0.976862507571169
+        }
+      ]
+    },
+    "gbm_mono_L": {
+      "label": "GBM + monoton kısıt + katmanlar",
+      "roc_auc": {
+        "value": 0.9645,
+        "ci95": [
+          0.9535,
+          0.9731
+        ]
+      },
+      "pr_auc": {
+        "value": 0.9154,
+        "ci95": [
+          0.8698,
+          0.9419
+        ]
+      },
+      "brier": {
+        "value": 0.0754,
+        "ci95": [
+          0.0604,
+          0.0904
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.902,
+        "ci95": [
+          0.8734,
+          0.9236
+        ]
+      },
+      "ece": 0.0563,
+      "mce": 0.2476
+    },
+    "mlp_L": {
+      "label": "MLP (fiziksiz) + katmanlar",
+      "roc_auc": {
+        "value": 0.9616,
+        "ci95": [
+          0.9494,
+          0.9708
+        ]
+      },
+      "pr_auc": {
+        "value": 0.908,
+        "ci95": [
+          0.8599,
+          0.9354
+        ]
+      },
+      "brier": {
+        "value": 0.082,
+        "ci95": [
+          0.0696,
+          0.0934
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.9001,
+        "ci95": [
+          0.8753,
+          0.919
+        ]
+      },
+      "ece": 0.0936,
+      "mce": 0.2165,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 36918,
+          "p_mean": 0.02975118804541001,
+          "obs_rate": 0.004523538653231486
+        },
+        {
+          "bin": 1,
+          "n": 9577,
+          "p_mean": 0.146012334854198,
+          "obs_rate": 0.03383105356583481
+        },
+        {
+          "bin": 2,
+          "n": 7066,
+          "p_mean": 0.24857512640060597,
+          "obs_rate": 0.0980752901217096
+        },
+        {
+          "bin": 3,
+          "n": 6141,
+          "p_mean": 0.34995113332852773,
+          "obs_rate": 0.24263149324214298
+        },
+        {
+          "bin": 4,
+          "n": 5282,
+          "p_mean": 0.4497134856081334,
+          "obs_rate": 0.3833775085195002
+        },
+        {
+          "bin": 5,
+          "n": 5938,
+          "p_mean": 0.5514579163070639,
+          "obs_rate": 0.6507241495453014
+        },
+        {
+          "bin": 6,
+          "n": 7938,
+          "p_mean": 0.6521533778705535,
+          "obs_rate": 0.8686067019400353
+        },
+        {
+          "bin": 7,
+          "n": 7794,
+          "p_mean": 0.7472403205248647,
+          "obs_rate": 0.9481652553246087
+        },
+        {
+          "bin": 8,
+          "n": 2717,
+          "p_mean": 0.8298745117382307,
+          "obs_rate": 0.9819654030180346
+        },
+        {
+          "bin": 9,
+          "n": 26,
+          "p_mean": 0.9235808253288269,
+          "obs_rate": 1.0
+        }
+      ]
+    },
+    "pinn_v2_L": {
+      "label": "PINN v2 (önerilen) + katmanlar",
+      "roc_auc": {
+        "value": 0.9629,
+        "ci95": [
+          0.9509,
+          0.9724
+        ]
+      },
+      "pr_auc": {
+        "value": 0.9115,
+        "ci95": [
+          0.8632,
+          0.9377
+        ]
+      },
+      "brier": {
+        "value": 0.0773,
+        "ci95": [
+          0.0647,
+          0.0888
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.9024,
+        "ci95": [
+          0.8768,
+          0.9223
+        ]
+      },
+      "ece": 0.0687,
+      "mce": 0.1952,
+      "reliability": [
+        {
+          "bin": 0,
+          "n": 43132,
+          "p_mean": 0.016810925990385694,
+          "obs_rate": 0.007117685245293518
+        },
+        {
+          "bin": 1,
+          "n": 6974,
+          "p_mean": 0.14576357827530675,
+          "obs_rate": 0.0729853742472039
+        },
+        {
+          "bin": 2,
+          "n": 4920,
+          "p_mean": 0.24801063551832506,
+          "obs_rate": 0.12154471544715448
+        },
+        {
+          "bin": 3,
+          "n": 4567,
+          "p_mean": 0.34973343750671976,
+          "obs_rate": 0.23669805123713597
+        },
+        {
+          "bin": 4,
+          "n": 4866,
+          "p_mean": 0.45051226097641783,
+          "obs_rate": 0.40464447184545826
+        },
+        {
+          "bin": 5,
+          "n": 5495,
+          "p_mean": 0.5510626811347732,
+          "obs_rate": 0.6030937215650591
+        },
+        {
+          "bin": 6,
+          "n": 7645,
+          "p_mean": 0.652110694186059,
+          "obs_rate": 0.847351209941138
+        },
+        {
+          "bin": 7,
+          "n": 7666,
+          "p_mean": 0.7496225666104115,
+          "obs_rate": 0.9433863814244717
+        },
+        {
+          "bin": 8,
+          "n": 4042,
+          "p_mean": 0.8365149093199225,
+          "obs_rate": 0.9811974270163285
+        },
+        {
+          "bin": 9,
+          "n": 90,
+          "p_mean": 0.9146824432743921,
+          "obs_rate": 0.9777777777777777
+        }
+      ]
+    },
+    "pinn_v2_L_nolitho": {
+      "label": "PINN v2 + katmanlar — litolojisiz (ablasyon)",
+      "roc_auc": {
+        "value": 0.9647,
+        "ci95": [
+          0.9531,
+          0.9734
+        ]
+      },
+      "pr_auc": {
+        "value": 0.9157,
+        "ci95": [
+          0.8685,
+          0.9406
+        ]
+      },
+      "brier": {
+        "value": 0.0759,
+        "ci95": [
+          0.063,
+          0.0877
+        ]
+      },
+      "roc_auc_steep": {
+        "value": 0.909,
+        "ci95": [
+          0.8866,
+          0.9278
+        ]
+      },
+      "ece": 0.0679,
+      "mce": 0.1982
+    }
+  },
+  "comparisons_vs_reference": [
+    {
+      "model": "newmark",
+      "label": "Newmark (saf fizik)",
+      "delta_auc": 0.2396,
+      "delta_auc_ci95_block_bootstrap": [
+        0.1822,
+        0.2926
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 0.0,
+      "delong_z": 146.65,
+      "fold_mean_delta_auc": 0.2436,
+      "p_fold_paired_t": 0.003132685315112436,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 0.0
+    },
+    {
+      "model": "logreg",
+      "label": "Lojistik regresyon",
+      "delta_auc": 0.0343,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0242,
+        0.0453
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 0.0,
+      "delong_z": 53.8,
+      "fold_mean_delta_auc": 0.0324,
+      "p_fold_paired_t": 0.001459284976953687,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 0.0
+    },
+    {
+      "model": "rf",
+      "label": "Random Forest",
+      "delta_auc": 0.0226,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0154,
+        0.0309
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 0.0,
+      "delong_z": 40.28,
+      "fold_mean_delta_auc": 0.0231,
+      "p_fold_paired_t": 0.0023781718521531372,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 0.0
+    },
+    {
+      "model": "gbm",
+      "label": "Gradient Boosting",
+      "delta_auc": 0.0179,
+      "delta_auc_ci95_block_bootstrap": [
+        0.012,
+        0.0244
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 3.1883570273134286e-252,
+      "delong_z": 33.92,
+      "fold_mean_delta_auc": 0.0193,
+      "p_fold_paired_t": 0.00029039482107002363,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 2.550685621850743e-251
+    },
+    {
+      "model": "gbm_mono",
+      "label": "GBM + monoton kısıt",
+      "delta_auc": 0.0129,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0058,
+        0.0189
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 4.155937612147511e-151,
+      "delong_z": 26.18,
+      "fold_mean_delta_auc": 0.0143,
+      "p_fold_paired_t": 0.005026660974845429,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 2.909156328503258e-150
+    },
+    {
+      "model": "mlp",
+      "label": "MLP (fiziksiz)",
+      "delta_auc": 0.0195,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0129,
+        0.0276
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 0.0,
+      "delong_z": 39.87,
+      "fold_mean_delta_auc": 0.0197,
+      "p_fold_paired_t": 0.0014776786986772958,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 0.0
+    },
+    {
+      "model": "pinn_v1",
+      "label": "PINN v1",
+      "delta_auc": 0.0205,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0133,
+        0.0286
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 0.0,
+      "delong_z": 42.95,
+      "fold_mean_delta_auc": 0.0207,
+      "p_fold_paired_t": 0.002327123537980942,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 0.0
+    },
+    {
+      "model": "pinn_v2",
+      "label": "PINN v2 (önerilen)",
+      "delta_auc": 0.017,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0102,
+        0.0239
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 8.873517061179157e-301,
+      "delong_z": 37.07,
+      "fold_mean_delta_auc": 0.0179,
+      "p_fold_paired_t": 0.0024375792300496335,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 7.986165355061241e-300
+    },
+    {
+      "model": "pinn_v2_nophysfeat",
+      "label": "PINN v2 – fizik girdisiz",
+      "delta_auc": 0.018,
+      "delta_auc_ci95_block_bootstrap": [
+        0.0107,
+        0.0254
+      ],
+      "p_block_bootstrap": 0.001,
+      "p_delong": 0.0,
+      "delong_z": 38.36,
+      "fold_mean_delta_auc": 0.0185,
+      "p_fold_paired_t": 0.0017575304598490885,
+      "p_fold_wilcoxon": 0.0625,
+      "p_block_bootstrap_holm": 0.015,
+      "p_delong_holm": 0.0
+    },
+    {
+      "model": "logreg_L",
+      "label": "Lojistik regresyon + katmanlar",
+      "delta_auc": -0.0007,
+      "delta_auc_ci95_block_bootstrap": [
+        -0.0048,
+        0.0024
+      ],
+      "p_block_bootstrap": 0.671,
+      "p_delong": 0.016237194642206767,
+      "delong_z": -2.4,
+      "fold_mean_delta_auc": -0.0003,
+      "p_fold_paired_t": 0.8886355185558366,
+      "p_fold_wilcoxon": 1.0,
+      "p_block_bootstrap_holm": 1.0,
+      "p_delong_holm": 0.016237194642206767
+    },
+    {
+      "model": "rf_L",
+      "label": "Random Forest + katmanlar",
+      "delta_auc": -0.0027,
+      "delta_auc_ci95_block_bootstrap": [
+        -0.0074,
+        0.0014
+      ],
+      "p_block_bootstrap": 0.209,
+      "p_delong": 5.95096286513788e-19,
+      "delong_z": -8.89,
+      "fold_mean_delta_auc": -0.0016,
+      "p_fold_paired_t": 0.44955193171046726,
+      "p_fold_wilcoxon": 1.0,
+      "p_block_bootstrap_holm": 1.0,
+      "p_delong_holm": 3.5705777190827275e-18
+    },
+    {
+      "model": "gbm_L",
+      "label": "Gradient Boosting + katmanlar",
+      "delta_auc": -0.0019,
+      "delta_auc_ci95_block_bootstrap": [
+        -0.0074,
+        0.0039
+      ],
+      "p_block_bootstrap": 0.541,
+      "p_delong": 3.819554959157169e-07,
+      "delong_z": -5.08,
+      "fold_mean_delta_auc": -0.0002,
+      "p_fold_paired_t": 0.9477679950709227,
+      "p_fold_wilcoxon": 1.0,
+      "p_block_bootstrap_holm": 1.0,
+      "p_delong_holm": 1.1458664877471508e-06
+    },
+    {
+      "model": "gbm_mono_L",
+      "label": "GBM + monoton kısıt + katmanlar",
+      "delta_auc": -0.0015,
+      "delta_auc_ci95_block_bootstrap": [
+        -0.0081,
+        0.0051
+      ],
+      "p_block_bootstrap": 0.659,
+      "p_delong": 0.00014198043343944074,
+      "delong_z": -3.8,
+      "fold_mean_delta_auc": -0.0009,
+      "p_fold_paired_t": 0.8075492811397885,
+      "p_fold_wilcoxon": 0.8125,
+      "p_block_bootstrap_holm": 1.0,
+      "p_delong_holm": 0.0002839608668788815
+    },
+    {
+      "model": "mlp_L",
+      "label": "MLP (fiziksiz) + katmanlar",
+      "delta_auc": 0.0013,
+      "delta_auc_ci95_block_bootstrap": [
+        -0.0014,
+        0.0041
+      ],
+      "p_block_bootstrap": 0.301,
+      "p_delong": 4.1073102520144237e-11,
+      "delong_z": 6.6,
+      "fold_mean_delta_auc": 0.0012,
+      "p_fold_paired_t": 0.5354573259955305,
+      "p_fold_wilcoxon": 0.625,
+      "p_block_bootstrap_holm": 1.0,
+      "p_delong_holm": 1.6429241008057695e-10
+    },
+    {
+      "model": "pinn_v2_L_nolitho",
+      "label": "PINN v2 + katmanlar — litolojisiz (ablasyon)",
+      "delta_auc": -0.0018,
+      "delta_auc_ci95_block_bootstrap": [
+        -0.0052,
+        0.0009
+      ],
+      "p_block_bootstrap": 0.221,
+      "p_delong": 1.7440823106997244e-11,
+      "delong_z": -6.73,
+      "fold_mean_delta_auc": -0.0024,
+      "p_fold_paired_t": 0.16185007249111447,
+      "p_fold_wilcoxon": 0.1875,
+      "p_block_bootstrap_holm": 1.0,
+      "p_delong_holm": 8.720411553498622e-11
+    }
+  ]
+}

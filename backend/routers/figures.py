@@ -27,6 +27,7 @@ ALLOWED = {
     "pga_fs_curve_ID1327", "pga_fs_curve_ID1353",
     "newmark_th_pilots", "newmark_th_validation", "dynamic_risk_maps",
     "rainfall_scenario_curves", "rainfall_maps", "frequency_ratio", "sentinel_change_dist",
+    "calibration_reliability", "auc_bootstrap_ci",
 }
 
 

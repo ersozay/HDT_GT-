@@ -9,32 +9,32 @@
     "newmark": {
       "label": "Newmark (saf fizik)",
       "roc_auc": {
-        "mean": 0.6892,
-        "std": 0.0976
+        "mean": 0.721,
+        "std": 0.093
       },
       "pr_auc": {
-        "mean": 0.4422,
-        "std": 0.1344
+        "mean": 0.5523,
+        "std": 0.1346
       },
       "f1": {
-        "mean": 0.4999,
-        "std": 0.1527
+        "mean": 0.5345,
+        "std": 0.1499
       },
       "precision": {
-        "mean": 0.6068,
-        "std": 0.0988
+        "mean": 0.7337,
+        "std": 0.0463
       },
       "recall": {
         "mean": 0.4354,
         "std": 0.1792
       },
       "kappa": {
-        "mean": 0.355,
-        "std": 0.1698
+        "mean": 0.4209,
+        "std": 0.1561
       },
       "brier": {
-        "mean": 0.2453,
-        "std": 0.0436
+        "mean": 0.2123,
+        "std": 0.0333
       },
       "roc_auc_steep": {
         "mean": 0.6612,
@@ -52,40 +52,40 @@
     "logreg": {
       "label": "Lojistik regresyon",
       "roc_auc": {
-        "mean": 0.9337,
-        "std": 0.0154
+        "mean": 0.9322,
+        "std": 0.0168
       },
       "pr_auc": {
-        "mean": 0.8497,
-        "std": 0.0318
+        "mean": 0.8488,
+        "std": 0.0317
       },
       "f1": {
-        "mean": 0.7502,
-        "std": 0.0469
+        "mean": 0.7556,
+        "std": 0.0406
       },
       "precision": {
-        "mean": 0.7476,
-        "std": 0.0751
+        "mean": 0.7429,
+        "std": 0.0646
       },
       "recall": {
-        "mean": 0.7735,
-        "std": 0.1331
+        "mean": 0.7838,
+        "std": 0.114
       },
       "kappa": {
-        "mean": 0.6495,
-        "std": 0.0538
+        "mean": 0.6552,
+        "std": 0.0479
       },
       "brier": {
-        "mean": 0.0955,
-        "std": 0.0116
+        "mean": 0.0957,
+        "std": 0.0115
       },
       "roc_auc_steep": {
-        "mean": 0.8582,
-        "std": 0.0278
+        "mean": 0.8573,
+        "std": 0.0271
       },
       "mono_violation_rate": {
-        "mean": 0.0068,
-        "std": 0.0058
+        "mean": 0.0065,
+        "std": 0.004
       },
       "mono_mean_drop": {
         "mean": 0.0002,
@@ -95,122 +95,122 @@
     "rf": {
       "label": "Random Forest",
       "roc_auc": {
-        "mean": 0.9417,
-        "std": 0.018
+        "mean": 0.9415,
+        "std": 0.0187
       },
       "pr_auc": {
-        "mean": 0.8614,
-        "std": 0.0385
+        "mean": 0.8615,
+        "std": 0.0398
       },
       "f1": {
-        "mean": 0.7889,
-        "std": 0.04
+        "mean": 0.7818,
+        "std": 0.0425
       },
       "precision": {
-        "mean": 0.7594,
-        "std": 0.0548
+        "mean": 0.759,
+        "std": 0.0699
       },
       "recall": {
-        "mean": 0.8266,
-        "std": 0.0761
+        "mean": 0.8184,
+        "std": 0.1009
       },
       "kappa": {
-        "mean": 0.7001,
-        "std": 0.0525
+        "mean": 0.691,
+        "std": 0.0536
       },
       "brier": {
-        "mean": 0.104,
-        "std": 0.0177
+        "mean": 0.1039,
+        "std": 0.0182
       },
       "roc_auc_steep": {
-        "mean": 0.8697,
-        "std": 0.0264
+        "mean": 0.8692,
+        "std": 0.0274
       },
       "mono_violation_rate": {
-        "mean": 0.7293,
-        "std": 0.0433
+        "mean": 0.7305,
+        "std": 0.0657
       },
       "mono_mean_drop": {
-        "mean": 0.0838,
-        "std": 0.0158
+        "mean": 0.0834,
+        "std": 0.0167
       }
     },
     "gbm": {
       "label": "Gradient Boosting",
       "roc_auc": {
-        "mean": 0.9458,
-        "std": 0.0136
+        "mean": 0.9453,
+        "std": 0.0133
       },
       "pr_auc": {
-        "mean": 0.8687,
-        "std": 0.0328
+        "mean": 0.868,
+        "std": 0.0319
       },
       "f1": {
-        "mean": 0.7861,
-        "std": 0.0329
+        "mean": 0.7827,
+        "std": 0.0304
       },
       "precision": {
-        "mean": 0.7227,
-        "std": 0.06
+        "mean": 0.7202,
+        "std": 0.0627
       },
       "recall": {
-        "mean": 0.8684,
-        "std": 0.0636
+        "mean": 0.865,
+        "std": 0.0651
       },
       "kappa": {
-        "mean": 0.6894,
-        "std": 0.0463
+        "mean": 0.6846,
+        "std": 0.0428
       },
       "brier": {
-        "mean": 0.0916,
-        "std": 0.0136
+        "mean": 0.0919,
+        "std": 0.0135
       },
       "roc_auc_steep": {
-        "mean": 0.8795,
-        "std": 0.022
+        "mean": 0.8789,
+        "std": 0.0212
       },
       "mono_violation_rate": {
-        "mean": 0.5606,
-        "std": 0.0573
+        "mean": 0.5682,
+        "std": 0.0752
       },
       "mono_mean_drop": {
-        "mean": 0.0807,
-        "std": 0.0268
+        "mean": 0.0792,
+        "std": 0.0257
       }
     },
     "gbm_mono": {
       "label": "GBM + monoton kısıt",
       "roc_auc": {
-        "mean": 0.9506,
-        "std": 0.0102
-      },
-      "pr_auc": {
-        "mean": 0.8776,
-        "std": 0.0238
-      },
-      "f1": {
-        "mean": 0.799,
-        "std": 0.0232
-      },
-      "precision": {
-        "mean": 0.745,
-        "std": 0.0317
-      },
-      "recall": {
-        "mean": 0.8641,
-        "std": 0.0544
-      },
-      "kappa": {
-        "mean": 0.7103,
-        "std": 0.0289
-      },
-      "brier": {
-        "mean": 0.0833,
+        "mean": 0.9504,
         "std": 0.0104
       },
+      "pr_auc": {
+        "mean": 0.8768,
+        "std": 0.0242
+      },
+      "f1": {
+        "mean": 0.7986,
+        "std": 0.0265
+      },
+      "precision": {
+        "mean": 0.7363,
+        "std": 0.037
+      },
+      "recall": {
+        "mean": 0.8747,
+        "std": 0.0475
+      },
+      "kappa": {
+        "mean": 0.7084,
+        "std": 0.0347
+      },
+      "brier": {
+        "mean": 0.0836,
+        "std": 0.0108
+      },
       "roc_auc_steep": {
-        "mean": 0.888,
-        "std": 0.0172
+        "mean": 0.8869,
+        "std": 0.0177
       },
       "mono_violation_rate": {
         "mean": 0.0,
@@ -224,173 +224,173 @@
     "mlp": {
       "label": "MLP (fiziksiz)",
       "roc_auc": {
-        "mean": 0.9443,
-        "std": 0.013
+        "mean": 0.945,
+        "std": 0.0145
       },
       "pr_auc": {
-        "mean": 0.8734,
-        "std": 0.0282
+        "mean": 0.8733,
+        "std": 0.0316
       },
       "f1": {
-        "mean": 0.7711,
-        "std": 0.0354
+        "mean": 0.7822,
+        "std": 0.0332
       },
       "precision": {
-        "mean": 0.7854,
-        "std": 0.0815
+        "mean": 0.7758,
+        "std": 0.0648
       },
       "recall": {
-        "mean": 0.7753,
-        "std": 0.1186
+        "mean": 0.7971,
+        "std": 0.0813
       },
       "kappa": {
-        "mean": 0.6817,
-        "std": 0.0389
+        "mean": 0.694,
+        "std": 0.0422
       },
       "brier": {
-        "mean": 0.1005,
-        "std": 0.0076
+        "mean": 0.0992,
+        "std": 0.0087
       },
       "roc_auc_steep": {
-        "mean": 0.884,
-        "std": 0.0161
+        "mean": 0.8825,
+        "std": 0.0182
       },
       "mono_violation_rate": {
-        "mean": 0.5747,
-        "std": 0.2518
+        "mean": 0.4872,
+        "std": 0.3378
       },
       "mono_mean_drop": {
-        "mean": 0.1189,
-        "std": 0.0918
+        "mean": 0.1065,
+        "std": 0.0895
       }
     },
     "pinn_v1": {
       "label": "PINN v1",
       "roc_auc": {
-        "mean": 0.9467,
+        "mean": 0.9439,
         "std": 0.0178
       },
       "pr_auc": {
-        "mean": 0.8782,
-        "std": 0.0345
+        "mean": 0.8711,
+        "std": 0.0341
       },
       "f1": {
-        "mean": 0.7879,
-        "std": 0.0329
+        "mean": 0.7693,
+        "std": 0.0546
       },
       "precision": {
-        "mean": 0.7734,
-        "std": 0.0607
+        "mean": 0.7872,
+        "std": 0.0648
       },
       "recall": {
-        "mean": 0.8114,
-        "std": 0.0879
+        "mean": 0.7687,
+        "std": 0.1323
       },
       "kappa": {
-        "mean": 0.7008,
-        "std": 0.0413
+        "mean": 0.681,
+        "std": 0.0626
       },
       "brier": {
-        "mean": 0.0947,
-        "std": 0.0077
+        "mean": 0.0967,
+        "std": 0.0088
       },
       "roc_auc_steep": {
-        "mean": 0.8879,
-        "std": 0.0249
+        "mean": 0.8801,
+        "std": 0.0233
       },
       "mono_violation_rate": {
-        "mean": 0.5986,
-        "std": 0.0915
+        "mean": 0.5131,
+        "std": 0.2649
       },
       "mono_mean_drop": {
-        "mean": 0.1145,
-        "std": 0.0232
+        "mean": 0.1045,
+        "std": 0.0472
       }
     },
     "pinn_v2": {
       "label": "PINN v2 (önerilen)",
       "roc_auc": {
-        "mean": 0.9474,
-        "std": 0.0155
+        "mean": 0.9468,
+        "std": 0.0169
       },
       "pr_auc": {
-        "mean": 0.8773,
-        "std": 0.0294
+        "mean": 0.8771,
+        "std": 0.0329
       },
       "f1": {
-        "mean": 0.7829,
-        "std": 0.0355
+        "mean": 0.7843,
+        "std": 0.0307
       },
       "precision": {
-        "mean": 0.7931,
-        "std": 0.0683
+        "mean": 0.7747,
+        "std": 0.0678
       },
       "recall": {
-        "mean": 0.7834,
-        "std": 0.0932
+        "mean": 0.8054,
+        "std": 0.0975
       },
       "kappa": {
-        "mean": 0.6974,
-        "std": 0.0447
+        "mean": 0.6964,
+        "std": 0.0374
       },
       "brier": {
-        "mean": 0.0969,
-        "std": 0.0054
+        "mean": 0.0953,
+        "std": 0.0068
       },
       "roc_auc_steep": {
-        "mean": 0.8874,
-        "std": 0.0206
+        "mean": 0.8853,
+        "std": 0.0249
       },
       "mono_violation_rate": {
-        "mean": 0.0082,
-        "std": 0.0167
+        "mean": 0.001,
+        "std": 0.0022
       },
       "mono_mean_drop": {
-        "mean": 0.0064,
-        "std": 0.0097
+        "mean": 0.0027,
+        "std": 0.0043
       }
     },
     "pinn_v2_nophysfeat": {
       "label": "PINN v2 – fizik girdisiz",
       "roc_auc": {
-        "mean": 0.9474,
-        "std": 0.0182
+        "mean": 0.9462,
+        "std": 0.017
       },
       "pr_auc": {
-        "mean": 0.8807,
-        "std": 0.0345
+        "mean": 0.8788,
+        "std": 0.032
       },
       "f1": {
-        "mean": 0.7895,
-        "std": 0.0322
+        "mean": 0.7903,
+        "std": 0.0316
       },
       "precision": {
-        "mean": 0.7706,
-        "std": 0.0653
+        "mean": 0.7696,
+        "std": 0.0615
       },
       "recall": {
-        "mean": 0.8183,
-        "std": 0.0858
+        "mean": 0.8205,
+        "std": 0.0841
       },
       "kappa": {
-        "mean": 0.7022,
-        "std": 0.0421
+        "mean": 0.7031,
+        "std": 0.0409
       },
       "brier": {
-        "mean": 0.095,
-        "std": 0.0079
+        "mean": 0.0952,
+        "std": 0.0068
       },
       "roc_auc_steep": {
-        "mean": 0.8902,
-        "std": 0.0226
+        "mean": 0.8885,
+        "std": 0.0228
       },
       "mono_violation_rate": {
-        "mean": 0.6431,
-        "std": 0.109
+        "mean": 0.6291,
+        "std": 0.1113
       },
       "mono_mean_drop": {
-        "mean": 0.1242,
-        "std": 0.0212
+        "mean": 0.1184,
+        "std": 0.0158
       }
     },
     "logreg_L": {
@@ -401,23 +401,23 @@
       },
       "pr_auc": {
         "mean": 0.9128,
-        "std": 0.0266
+        "std": 0.0265
       },
       "f1": {
-        "mean": 0.8321,
-        "std": 0.0283
+        "mean": 0.8329,
+        "std": 0.0303
       },
       "precision": {
-        "mean": 0.8253,
-        "std": 0.0457
+        "mean": 0.8277,
+        "std": 0.0443
       },
       "recall": {
-        "mean": 0.8447,
-        "std": 0.0759
+        "mean": 0.8432,
+        "std": 0.073
       },
       "kappa": {
-        "mean": 0.7645,
-        "std": 0.0353
+        "mean": 0.7659,
+        "std": 0.0384
       },
       "brier": {
         "mean": 0.0681,
@@ -425,7 +425,7 @@
       },
       "roc_auc_steep": {
         "mean": 0.9026,
-        "std": 0.0185
+        "std": 0.0184
       },
       "mono_violation_rate": {
         "mean": 0.0,
@@ -439,122 +439,122 @@
     "rf_L": {
       "label": "Random Forest + katmanlar",
       "roc_auc": {
-        "mean": 0.9664,
-        "std": 0.0089
+        "mean": 0.9662,
+        "std": 0.0094
       },
       "pr_auc": {
-        "mean": 0.9149,
-        "std": 0.0232
+        "mean": 0.9147,
+        "std": 0.0235
       },
       "f1": {
-        "mean": 0.8358,
-        "std": 0.0231
+        "mean": 0.8378,
+        "std": 0.0228
       },
       "precision": {
         "mean": 0.8331,
-        "std": 0.0223
+        "std": 0.0237
       },
       "recall": {
-        "mean": 0.8398,
-        "std": 0.0456
+        "mean": 0.8432,
+        "std": 0.0344
       },
       "kappa": {
-        "mean": 0.7701,
-        "std": 0.0287
+        "mean": 0.7727,
+        "std": 0.0293
       },
       "brier": {
-        "mean": 0.0884,
-        "std": 0.0116
+        "mean": 0.0883,
+        "std": 0.0121
       },
       "roc_auc_steep": {
-        "mean": 0.9046,
-        "std": 0.0182
+        "mean": 0.9043,
+        "std": 0.0177
       },
       "mono_violation_rate": {
-        "mean": 0.1825,
-        "std": 0.066
+        "mean": 0.1824,
+        "std": 0.0607
       },
       "mono_mean_drop": {
-        "mean": 0.0129,
-        "std": 0.0038
+        "mean": 0.0132,
+        "std": 0.0041
       }
     },
     "gbm_L": {
       "label": "Gradient Boosting + katmanlar",
       "roc_auc": {
-        "mean": 0.9644,
-        "std": 0.0103
+        "mean": 0.9649,
+        "std": 0.01
       },
       "pr_auc": {
-        "mean": 0.9126,
-        "std": 0.0253
+        "mean": 0.9133,
+        "std": 0.0251
       },
       "f1": {
-        "mean": 0.828,
-        "std": 0.0219
+        "mean": 0.8317,
+        "std": 0.0227
       },
       "precision": {
-        "mean": 0.8068,
-        "std": 0.0285
+        "mean": 0.8187,
+        "std": 0.0225
       },
       "recall": {
-        "mean": 0.854,
-        "std": 0.065
+        "mean": 0.8479,
+        "std": 0.0617
       },
       "kappa": {
-        "mean": 0.7568,
-        "std": 0.0273
+        "mean": 0.7631,
+        "std": 0.0277
       },
       "brier": {
-        "mean": 0.0787,
-        "std": 0.0125
+        "mean": 0.0786,
+        "std": 0.0119
       },
       "roc_auc_steep": {
-        "mean": 0.9027,
-        "std": 0.0244
+        "mean": 0.9032,
+        "std": 0.0222
       },
       "mono_violation_rate": {
-        "mean": 0.3159,
-        "std": 0.0721
+        "mean": 0.304,
+        "std": 0.075
       },
       "mono_mean_drop": {
-        "mean": 0.028,
-        "std": 0.0093
+        "mean": 0.0257,
+        "std": 0.0106
       }
     },
     "gbm_mono_L": {
       "label": "GBM + monoton kısıt + katmanlar",
       "roc_auc": {
         "mean": 0.9656,
-        "std": 0.0101
+        "std": 0.0099
       },
       "pr_auc": {
         "mean": 0.9152,
         "std": 0.025
       },
       "f1": {
-        "mean": 0.8334,
-        "std": 0.0226
+        "mean": 0.8377,
+        "std": 0.0253
       },
       "precision": {
-        "mean": 0.8263,
-        "std": 0.0317
+        "mean": 0.8276,
+        "std": 0.0258
       },
       "recall": {
-        "mean": 0.844,
-        "std": 0.0599
+        "mean": 0.8504,
+        "std": 0.0568
       },
       "kappa": {
-        "mean": 0.7662,
-        "std": 0.0283
+        "mean": 0.7719,
+        "std": 0.0322
       },
       "brier": {
-        "mean": 0.0747,
-        "std": 0.0114
+        "mean": 0.0755,
+        "std": 0.0124
       },
       "roc_auc_steep": {
-        "mean": 0.9063,
-        "std": 0.0198
+        "mean": 0.9061,
+        "std": 0.0205
       },
       "mono_violation_rate": {
         "mean": 0.0,
@@ -568,143 +568,143 @@
     "mlp_L": {
       "label": "MLP (fiziksiz) + katmanlar",
       "roc_auc": {
-        "mean": 0.9643,
-        "std": 0.013
+        "mean": 0.9635,
+        "std": 0.01
       },
       "pr_auc": {
-        "mean": 0.9116,
-        "std": 0.031
+        "mean": 0.9079,
+        "std": 0.0242
       },
       "f1": {
-        "mean": 0.8289,
-        "std": 0.0406
+        "mean": 0.8308,
+        "std": 0.0353
       },
       "precision": {
-        "mean": 0.851,
-        "std": 0.0378
+        "mean": 0.8456,
+        "std": 0.023
       },
       "recall": {
-        "mean": 0.8115,
-        "std": 0.0757
+        "mean": 0.8187,
+        "std": 0.0657
       },
       "kappa": {
-        "mean": 0.7637,
-        "std": 0.0515
+        "mean": 0.7654,
+        "std": 0.0442
       },
       "brier": {
-        "mean": 0.0799,
+        "mean": 0.0821,
         "std": 0.0085
       },
       "roc_auc_steep": {
-        "mean": 0.9086,
-        "std": 0.021
+        "mean": 0.902,
+        "std": 0.0191
       },
       "mono_violation_rate": {
-        "mean": 0.0025,
-        "std": 0.0035
+        "mean": 0.0052,
+        "std": 0.0108
       },
       "mono_mean_drop": {
-        "mean": 0.0023,
-        "std": 0.0029
+        "mean": 0.0027,
+        "std": 0.0054
       }
     },
     "pinn_v2_L": {
       "label": "PINN v2 (önerilen) + katmanlar",
       "roc_auc": {
-        "mean": 0.9652,
-        "std": 0.0133
+        "mean": 0.9647,
+        "std": 0.0131
       },
       "pr_auc": {
-        "mean": 0.9135,
-        "std": 0.0291
+        "mean": 0.9117,
+        "std": 0.0263
       },
       "f1": {
-        "mean": 0.8297,
-        "std": 0.0435
+        "mean": 0.8294,
+        "std": 0.0423
       },
       "precision": {
-        "mean": 0.8497,
-        "std": 0.0351
+        "mean": 0.8542,
+        "std": 0.0313
       },
       "recall": {
-        "mean": 0.8157,
-        "std": 0.0891
+        "mean": 0.8109,
+        "std": 0.0866
       },
       "kappa": {
-        "mean": 0.7647,
-        "std": 0.0542
+        "mean": 0.7649,
+        "std": 0.0516
       },
       "brier": {
-        "mean": 0.078,
-        "std": 0.0078
+        "mean": 0.0773,
+        "std": 0.0083
       },
       "roc_auc_steep": {
-        "mean": 0.9092,
-        "std": 0.0216
+        "mean": 0.9059,
+        "std": 0.0233
       },
       "mono_violation_rate": {
         "mean": 0.0,
         "std": 0.0
       },
       "mono_mean_drop": {
-        "mean": 0.0,
-        "std": 0.0001
+        "mean": 0.0001,
+        "std": 0.0003
       }
     },
     "pinn_v2_L_nolitho": {
       "label": "PINN v2 + katmanlar — litolojisiz (ablasyon)",
       "roc_auc": {
-        "mean": 0.9668,
-        "std": 0.0111
+        "mean": 0.967,
+        "std": 0.0121
       },
       "pr_auc": {
-        "mean": 0.9179,
-        "std": 0.0262
+        "mean": 0.917,
+        "std": 0.0294
       },
       "f1": {
-        "mean": 0.8424,
-        "std": 0.0319
+        "mean": 0.826,
+        "std": 0.0508
       },
       "precision": {
-        "mean": 0.8525,
-        "std": 0.0233
+        "mean": 0.8597,
+        "std": 0.0241
       },
       "recall": {
-        "mean": 0.8351,
-        "std": 0.0651
+        "mean": 0.8023,
+        "std": 0.1087
       },
       "kappa": {
-        "mean": 0.7811,
-        "std": 0.0402
+        "mean": 0.7617,
+        "std": 0.0608
       },
       "brier": {
-        "mean": 0.0758,
-        "std": 0.0066
+        "mean": 0.076,
+        "std": 0.0096
       },
       "roc_auc_steep": {
-        "mean": 0.913,
-        "std": 0.02
+        "mean": 0.9129,
+        "std": 0.0212
       },
       "mono_violation_rate": {
-        "mean": 0.0024,
-        "std": 0.0048
+        "mean": 0.0013,
+        "std": 0.0024
       },
       "mono_mean_drop": {
         "mean": 0.0003,
-        "std": 0.0003
+        "std": 0.0002
       }
     }
   },
   "reference_polygon_split_pinn_v2": {
-    "roc_auc": 0.9626,
-    "pr_auc": 0.91,
-    "f1": 0.8264,
-    "precision": 0.7587,
-    "recall": 0.9075,
-    "accuracy": 0.8903,
-    "kappa": 0.7472,
-    "brier": 0.0835,
+    "roc_auc": 0.9637,
+    "pr_auc": 0.9103,
+    "f1": 0.8293,
+    "precision": 0.7606,
+    "recall": 0.9118,
+    "accuracy": 0.892,
+    "kappa": 0.7513,
+    "brier": 0.0832,
     "threshold": 0.47,
-    "roc_auc_steep": 0.9312
+    "roc_auc_steep": 0.9332
   }
 }

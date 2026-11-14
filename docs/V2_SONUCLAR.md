@@ -10,6 +10,75 @@ giderildiğini ve yeni sayısal sonuçları özetler. Tüm sayılar
 
 ---
 
+## 00. Güncelleme (14 Kasım 2026): düz arazi düzeltmesi, istatistiksel çıkarım, tam yeniden üretim
+
+**Bu bölümdeki sayılar günceldir ve aşağıdaki tarihli bölümlerdeki değerlerin yerine geçer.**
+Tüm hat (`./run_pipeline.sh`) aşağıdaki düzeltmeden sonra baştan çalıştırıldı.
+
+### 00.1 Düz arazide Kᵧ tekilliği (fizik hatası, düzeltildi)
+
+Sonsuz şevde Kᵧ = (FS − 1)·sinθ; θ = 0'da FS → ∞, sinθ = 0 ve sayısal sonuç 0·∞ = **0**
+çıkıyordu. Düz arazi "en kararsız" görünüyor, Jibson (2007) Dₙ'yi 10 m'ye kırpıyordu. Eğitim
+verisinin **2.936 örneği (%3,3; hepsi negatif)** bu durumdaydı. Düzeltme
+(`src/geomechanics/mohr_coulomb.py`): eğime 0,001° taban; Kᵧ limit değerine,
+c′/(γz) + tanφ′ (u = 0), yakınsar ve düz arazide Dₙ = 0 olur. θ ≥ 0,001° olan satırlar
+birebir aynı kaldı (|ΔKᵧ| = 0). Regresyon testi: `tests/test_physics.py`, `tests/test_api.py`.
+
+Etkisi: saf fizik (Newmark) AUC **0,689 → 0,721**; öğrenen modeller ±0,002 içinde değişti
+(PINN v2 + katmanlar 0,965 ± 0,013, dik arazi 0,906, fizik ihlali %0,0).
+
+### 00.2 Güven aralıkları, anlamlılık ve kalibrasyon (`scripts/18_statistical_evaluation.py`)
+
+Katlar-dışı (OOF) tahminler; %95 GA 0,25° blokların iadeli çekilmesiyle (1000 tekrar, 165 blok).
+Birincil test blok-bootstrap ΔAUC (Holm). DeLong örnek bağımsızlığı varsaydığından destekleyicidir.
+
+| Model | AUC [%95 GA] | Dik arazi AUC [%95 GA] | ECE | ΔAUC (nihai − model) [%95 GA] |
+|---|---|---|---|---|
+| **PINN v2 + katmanlar (nihai)** | **0,963 [0,951–0,972]** | **0,902 [0,877–0,922]** | 0,069 | — |
+| Lojistik regresyon + katmanlar | 0,964 [0,953–0,972] | 0,898 [0,876–0,918] | 0,013 | −0,001 [−0,005, +0,002] |
+| Random Forest + katmanlar | 0,966 [0,954–0,974] | 0,903 [0,875–0,923] | 0,092 | −0,003 [−0,007, +0,001] |
+| Monoton GBM + katmanlar | 0,965 [0,954–0,973] | 0,902 [0,873–0,924] | 0,056 | −0,002 [−0,008, +0,005] |
+| MLP + katmanlar | 0,962 [0,949–0,971] | 0,900 [0,875–0,919] | 0,094 | +0,001 [−0,001, +0,004] |
+| PINN v2 (katmansız) | 0,946 [0,931–0,958] | 0,881 [0,853–0,905] | 0,081 | +0,017 [+0,010, +0,024] |
+| Newmark (saf fizik) | 0,723 [0,670–0,781] | 0,664 [0,603–0,737] | 0,216 | +0,240 [+0,182, +0,293] |
+
+Tezde kullanılabilecek yorum:
+- Nihai model katmansız tüm modellerden ve saf fizikten **anlamlı olarak** daha iyi
+  (GA'lar sıfırı içermiyor; p_Holm ≤ 0,015 — bootstrap çözünürlüğü 1/1000 × 15 karşılaştırma).
+- Katmanlı modeller arasında AUC farkı **istatistiksel olarak ayırt edilemiyor**. Nihai modelin
+  katkısı ayırma gücü değil, **fiziksel tutarlılıktır**: kısıtsız RF / GBM + katmanlar örneklerin
+  %18–30'unda (katmansız %57–73) PGA arttıkça riski düşürür; PINN'de %0.
+- DeLong p-değerleri katmanlı modeller arasında bile küçük çıkıyor (89 bin örnek, bağımsızlık
+  varsayımı); mekânsal kümelenme nedeniyle **iyimserdir**, tek başına kullanılmamalı.
+- Kat-eşli Wilcoxon'da n = 5 olduğundan ulaşılabilecek en küçük p 0,0625'tir; bu test anlamlılık
+  için tasarım gereği yetersizdir ve yalnız tutarlılık kontrolü olarak verilir.
+- Kalibrasyon: nihai modelde ECE 0,069; en iyi kalibre model lojistik regresyon (0,013).
+  PINN eğrisi S biçimli: 0,5 civarında kalibre, uçlarda aşırı güvenli (focal loss'un beklenen etkisi);
+  mutlak olasılık gerekiyorsa izotonik/Platt yeniden kalibrasyonu doğrulama bloklarında yapılabilir.
+  Olasılıklar %28,6 pozitif oranlı örneklem tasarımına göredir → göreli duyarlılık olarak okunmalı.
+  Şekiller: `calibration_reliability.png`, `auc_bootstrap_ci.png`.
+
+### 00.3 Güncel ana sonuçlar
+
+| | Değer |
+|---|---|
+| Kritik PGA (P = 0,5, en dik %5) | **0,59 g** (6 model aralığı 0,50–0,68 g; hücre bootstrap 0,58–0,61 g) |
+| Negatif/pozitif oranı duyarlılığı (1 / 1,5 / 2,5) | 0,42 / 0,56 / 0,72 g — AUC değişmez (0,964–0,965) |
+| Etiket kirliliği duyarlılığı (tampon 1/2 km, PU-casus) | P = 0,5: 0,37–0,54 g; LR = 1 başlangıcı 0,06–0,09 g; AUC 0,965–0,968 |
+| Başlangıç eşiği (LR = 1) | 0,085 g; envanterden ampirik FR = 1: 0,085 g |
+| Ampirik doğrulama | Spearman ρ = 0,87 (p = 3,5·10⁻⁸, 24 PGA sınıfı) |
+| Yağış (6 Şubat 2023 nemi, S medyan 0,62) | Newmark AUC 0,64 → 0,72; Kritik PGA m = 0 → 1: 0,59 → 0,38 g |
+| Litoloji ablasyonu | AUC 0,967 ± 0,012 (litolojili 0,965) — proxy sonuçları belirlemiyor |
+| Sentinel-2 (200 poligon örneklemi) | Kullanılabilir poligonların %66'sı (91/138) doğrulandı; dik arka planda olası kaçmış heyelan %7,2 (taban ≈ %10) |
+
+### 00.4 Uygulama ve yazılım
+
+- API girdi doğrulaması: PGA taramasında `pga_min < pga_max`, enlem/boylam aralığı (422);
+  çalışma alanı dışı koordinatlar varsayılan değerlerle `in_bounds: false`; rasterio tutamaçları
+  kilitle korunur; `/api/results/statistics` ucu ve Sonuçlar sayfasında GA/anlamlılık tablosu.
+- Frontend bağımlılıkları: Vite 6, React Router 7, KaTeX 0.18 — `npm audit` 0 açık.
+- Testler: 43 (fizik, FEM, ML hattı, DeLong/bootstrap/kalibrasyon, API).
+
 ## 0. Güncelleme (19 Ekim 2026): açık kaynak katmanlar, gerçek ivme kayıtları, kayma simülasyonu
 
 Bu bölüm aşağıdaki v2 sonuçlarının üzerine eklenen çalışmayı özetler. Nihai
@@ -442,7 +511,7 @@ gösterir (`fem_1353_plastic_strain.png`).
 
 ```bash
 ./run_pipeline.sh            # ~15 dk (Apple M-serisi, CPU)
-python3 -m pytest tests -q   # 19 test
+python3 -m pytest tests -q   # 43 test
 ./run_app.sh                 # http://localhost:5173
 ```
 

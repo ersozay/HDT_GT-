@@ -8,83 +8,83 @@
   "variants": {
     "V0_temel": {
       "roc_auc": [
-        0.9649,
-        0.0137
+        0.9648,
+        0.0128
       ],
       "roc_auc_steep": [
-        0.9058,
-        0.0223
+        0.9063,
+        0.0205
       ],
       "critical_pga_p05_g": [
-        0.574,
-        0.074
+        0.521,
+        0.056
       ],
       "critical_pga_lr1_g": [
-        0.061,
-        0.029
+        0.07,
+        0.042
       ],
       "n_neg_train_mean": 44449,
-      "elkan_noto_c": 0.689
+      "elkan_noto_c": 0.695
     },
     "V1_tampon_1km": {
       "roc_auc": [
-        0.9652,
-        0.0126
+        0.9648,
+        0.0121
       ],
       "roc_auc_steep": [
-        0.9083,
-        0.0194
+        0.907,
+        0.0187
       ],
       "critical_pga_p05_g": [
-        0.517,
-        0.062
+        0.54,
+        0.052
       ],
       "critical_pga_lr1_g": [
-        0.064,
-        0.017
+        0.092,
+        0.02
       ],
       "n_neg_train_mean": 43501,
-      "elkan_noto_c": 0.696
+      "elkan_noto_c": 0.697
     },
     "V2_tampon_2km": {
       "roc_auc": [
-        0.9645,
-        0.0136
+        0.9647,
+        0.0124
       ],
       "roc_auc_steep": [
-        0.9071,
-        0.0234
+        0.9054,
+        0.0213
       ],
       "critical_pga_p05_g": [
         0.459,
-        0.049
+        0.089
       ],
       "critical_pga_lr1_g": [
-        0.09,
-        0.019
+        0.08,
+        0.05
       ],
       "n_neg_train_mean": 42042,
-      "elkan_noto_c": 0.712
+      "elkan_noto_c": 0.711
     },
     "V3_PU_casus": {
       "roc_auc": [
-        0.9673,
-        0.0107
+        0.9681,
+        0.0116
       ],
       "roc_auc_steep": [
-        0.915,
-        0.0191
+        0.9171,
+        0.0192
       ],
       "critical_pga_p05_g": [
-        0.353,
-        0.034
+        0.373,
+        0.02
       ],
       "critical_pga_lr1_g": [
-        0.036,
-        0.027
+        0.057,
+        0.023
       ],
       "n_neg_train_mean": 42226,
-      "elkan_noto_c": 0.799
+      "elkan_noto_c": 0.807
     }
   }
 }

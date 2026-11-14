@@ -66,7 +66,10 @@ portta (8000) çalışır.
 | GET  | `/api/map/overlay.png` | Duyarlılık katmanı (RGBA PNG) |
 | GET  | `/api/map/point?lat=&lon=` | Koordinattan tahmin |
 | GET  | `/api/results/summary` | Test + mekânsal CV metrikleri (03 betiği yazar) |
-| GET  | `/api/results/benchmark` | 9 modelin mekânsal CV karşılaştırması |
+| GET  | `/api/results/benchmark` | 16 modelin mekânsal CV karşılaştırması |
+| GET  | `/api/results/statistics` | Blok-bootstrap %95 GA, DeLong / kat-eşli testler, kalibrasyon (18 betiği yazar) |
+| POST | `/api/predict/newmark-curves` | Jibson / Ambraseys Dₙ eğrileri ve 10 cm kritik PGA |
+| GET  | `/api/predict/moisture?lat=&lon=` | Zemin doygunluğu: 6 Şubat 2023 + bugün / 3 gün tahmini |
 | GET  | `/api/results/critical-pga` | Kritik PGA belirsizliği + tasarım tablosu |
 | GET  | `/api/results/fem` | FEM-SSR pilot sonuçları |
 | GET  | `/api/figures/{name}` | Figürler (whitelist) |
@@ -101,3 +104,10 @@ Ayrıntılar ve sonuçlar: [docs/V2_SONUCLAR.md](docs/V2_SONUCLAR.md)
 - **Kritik PGA** (P = 0.5) negatif örnekleme oranına duyarlıdır; aralığıyla raporlanır.
 
 > `app.py` (Streamlit) hızlı yedek demo olarak korunmuştur.
+
+## Girdi doğrulama
+
+Tüm uçlar Pydantic ile sınırlandırılır: eğim 0–89°, litoloji 1–27, PGA 0.001–3 g, doygunluk 0–1,
+enlem/boylam geçerli aralıkta; PGA taramasında `pga_min < pga_max` zorunludur. Geçersiz istekler
+**422** döner. Çalışma alanı dışındaki koordinatlar `in_bounds: false` ile işaretlenir. Testler:
+`python3 -m pytest tests/test_api.py -q`.

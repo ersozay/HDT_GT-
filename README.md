@@ -12,12 +12,14 @@ Bu proje, depremle tetiklenen heyelanlar için fizik kısıtlı hibrit bir dijit
 
 | | Değer |
 |---|---|
-| ROC-AUC (PINN v2 + açık katmanlar) | **0,965 ± 0,013**; dik arazide 0,909 |
-| Fiziksel tutarlılık ihlali | **%0–0,1** (kısıtsız RF / GBM / MLP: %18–73) |
+| ROC-AUC (PINN v2 + açık katmanlar) | **0,965 ± 0,013**; dik arazide 0,906 (havuzlanmış OOF 0,963, %95 blok-bootstrap GA 0,951–0,972) |
+| İstatistiksel karşılaştırma | Katmansız tüm modellerden ve saf Newmark'tan anlamlı olarak iyi (p_Holm ≤ 0,015); katmanlı modellerle AUC farkı anlamlı değil — fark fiziksel tutarlılıkta |
+| Fiziksel tutarlılık ihlali | **%0–0,1** (kısıtsız RF / GBM: %18–73) |
+| Kalibrasyon (ECE) | 0,069 (lojistik regresyon 0,013); olasılıklar örneklem tasarımına göre, göreli okunmalı |
 | Heyelan lehine başlangıç eşiği (LR = 1) | **≈ 0,08 g** (varyantlar arası 0,04–0,09 g); envanterden ampirik değer 0,085 g |
-| Envanter uydu doğrulaması (Sentinel-2, örneklem) | Kullanılabilir poligonların %53'ünde bağımsız heyelan izi (yöntem taban değeri ≈%10) |
-| Kritik PGA (P = 0,5, en dik %5 yamaç) | 0,59 g (model aralığı 0,50–0,80 g); örnekleme tasarımına duyarlı (0,35–0,73 g), aralık olarak raporlanmalı |
-| Yağış etkisi (6 Şubat 2023 zemin nemi) | Newmark AUC 0,62 → 0,70; tam doygunlukta Kritik PGA 0,59 → 0,43 g |
+| Envanter uydu doğrulaması (Sentinel-2, 200 poligon) | Kullanılabilir poligonların %66'sında bağımsız heyelan izi; arka planda olası kaçmış heyelan %7,2 (yöntem taban değeri ≈%10) |
+| Kritik PGA (P = 0,5, en dik %5 yamaç) | 0,59 g (model aralığı 0,50–0,68 g); örnekleme tasarımına ve etiket kirliliğine duyarlı (0,37–0,72 g), aralık olarak raporlanmalı |
+| Yağış etkisi (6 Şubat 2023 zemin nemi) | Newmark AUC 0,64 → 0,72; tam doygunlukta Kritik PGA 0,59 → 0,38 g |
 | Litoloji proxy'si çıkarıldığında | AUC 0,967 — kaba litoloji sonuçları belirlemiyor |
 
 Ayrıntılar: [docs/V2_SONUCLAR.md](docs/V2_SONUCLAR.md) · Yayın hazırlığı ve lisanslar: [docs/YAYIN_HAZIRLIK.md](docs/YAYIN_HAZIRLIK.md) · Teknik rapor: `Heyelan_Dijital_Twin_Rapor.docx`
@@ -26,16 +28,20 @@ Ayrıntılar: [docs/V2_SONUCLAR.md](docs/V2_SONUCLAR.md) · Yayın hazırlığı
 
 ```bash
 pip install -r requirements.txt
-./run_pipeline.sh          # tüm analiz (veri → model → Kritik PGA → simülasyon → rapor)
+./run_pipeline.sh          # tüm analiz (veri → model → istatistik → Kritik PGA → simülasyon → rapor)
 python3 -m pytest tests -q
 ./run_app.sh               # web uygulaması: http://localhost:5173
 ```
+
+`data/` git dışındadır (büyük rasterlar). Kaynaklar ve indirme yolları
+[docs/YAYIN_HAZIRLIK.md](docs/YAYIN_HAZIRLIK.md) içinde; ShakeMap PGA için `scripts/00_fetch_real_data.py`,
+öznitelik matrisini yeniden üretmek için `./run_pipeline.sh --prepare`.
 
 Uygulamanın sayfaları:
 - **Tahmin:** zemin doygunluğu kaydırıcısıyla nokta tahmini
 - **Kritik PGA:** kuru, 6 Şubat 2023 ve bugünkü nem senaryoları
 - **Harita:** envanter, faylar, 2023 kırılması, ivme istasyonları, ek katmanlar ve deprem boyunca kayma animasyonu
-- **Sonuçlar:** 16 modelli karşılaştırma ve tüm figürler
+- **Sonuçlar:** 16 modelli karşılaştırma, güven aralıkları / anlamlılık / kalibrasyon ve tüm figürler
 
 ## Betikler
 
@@ -54,6 +60,7 @@ Uygulamanın sayfaları:
 | 15 | `frequency_ratio` | Frekans Oranı analizi |
 | 16 | `label_noise` | Etiket kirliliği (PU) duyarlılığı |
 | 17 | `rainfall_scenario` | Yağış senaryosu (ERA5-Land + boşluk suyu basıncı) |
+| 18 | `statistical_evaluation` | Blok-bootstrap %95 GA, ΔAUC (Holm), DeLong, kat-eşli testler, kalibrasyon (ECE) |
 
 ## Atıf
 

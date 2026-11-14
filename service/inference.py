@@ -55,6 +55,7 @@ class LandslideModel:
 
         self._torch = torch
         self._lock = threading.Lock()
+        self._io_lock = threading.Lock()   # paylaşılan rasterio tutamaçları için
 
         # --- Model + ölçekleyici + eşik (v2 checkpoint'i hepsini içerir) ---
         lm = load_checkpoint(MODELS_DIR / "best_model.pt",
@@ -182,8 +183,14 @@ class LandslideModel:
 
     def _sample(self, path, lon, lat, default=np.nan):
         try:
-            ds = self._raster(path)
-            val = list(ds.sample([(lon, lat)]))[0][0]
+            with self._io_lock:
+                ds = self._raster(path)
+                b = ds.bounds
+                if not (b.left <= lon <= b.right and b.bottom <= lat <= b.top):
+                    return default   # raster dışı: 0/nodata yerine varsayılan
+                val = list(ds.sample([(lon, lat)]))[0][0]
+                if ds.nodata is not None and val == ds.nodata:
+                    return default
             if val is None:
                 return default
             v = float(val)
@@ -484,6 +491,8 @@ class LandslideModel:
         key = (round(lat, 2), round(lon, 2))
         cache = self.__dict__.setdefault("_moist_cache", {})
         import time as _t
+        if len(cache) > 2048:
+            cache.clear()
         if key in cache and _t.time() - cache[key][0] < 3600:
             out.update(cache[key][1]); return out
         try:

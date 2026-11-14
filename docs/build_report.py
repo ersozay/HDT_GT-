@@ -38,6 +38,7 @@ nmk = load("newmark_th_validation.json")
 import pandas as _pd
 sm_st = _pd.read_csv(RES / "strong_motion_stations.csv")
 metrics = json.loads((ROOT / "backend" / "metrics.json").read_text(encoding="utf-8"))
+N_TESTS = sum(open(f, encoding="utf-8").read().count("\ndef test_") for f in (ROOT / "tests").glob("test_*.py"))
 MAIN = metrics.get("model_version", "pinn_v2")
 cp, emp, sens = crit["critical_pga"], crit["empirical_validation"], crit["neg_ratio_sensitivity"]
 M = bench["models"]
@@ -358,9 +359,9 @@ page_break()
 # ============================== 5. SONUÇLAR ================================ #
 doc.add_heading("5. Sonuçlar", level=1)
 doc.add_heading("5.1 Model Karşılaştırması (mekânsal blok doğrulama)", level=2)
-para("Önerilen modelin değerini göstermek için 9 model aynı koşullarda karşılaştırıldı:")
-order = ["newmark", "logreg", "rf", "gbm", "gbm_mono", "mlp", "pinn_v1", "pinn_v2", "pinn_v2_nophysfeat",
+ORDER_ALL = order = ["newmark", "logreg", "rf", "gbm", "gbm_mono", "mlp", "pinn_v1", "pinn_v2", "pinn_v2_nophysfeat",
          "logreg_L", "rf_L", "gbm_L", "gbm_mono_L", "mlp_L", "pinn_v2_L", "pinn_v2_L_nolitho"]
+para(f"Önerilen modelin değerini göstermek için {sum(k in M for k in ORDER_ALL)} model aynı koşullarda karşılaştırıldı:")
 rows = []
 for k in order:
     m = M.get(k)
@@ -369,6 +370,9 @@ for k in order:
     rows.append([m["label"], f"{f3(m['roc_auc']['mean'])} ± {f3(m['roc_auc']['std'])}",
                  f3(m.get("roc_auc_steep", {}).get("mean")), f3(m["f1"]["mean"]),
                  pct(m.get("mono_violation_rate", {}).get("mean"))])
+_v = [M[k]["mono_violation_rate"]["mean"] for k in ("rf", "gbm", "mlp", "pinn_v1", "rf_L", "gbm_L", "mlp_L")
+      if k in M and "mono_violation_rate" in M[k]]
+VIOL = f"%{100 * min(_v):.0f}–{100 * max(_v):.0f}" if _v else "—"
 table(["Model", "ROC-AUC", "Dik arazi AUC", "F1", "Fizik ihlali*"], rows,
       [5.6, 3.3, 2.8, 2.2, 2.8], highlight=[k for k in order if k in M].index(MAIN if MAIN in M else "pinn_v2"))
 para("* PGA artırıldığında heyelan olasılığının düştüğü (fiziğe aykırı davranan) test örneklerinin oranı.",
@@ -376,7 +380,7 @@ para("* PGA artırıldığında heyelan olasılığının düştüğü (fiziğe 
 bullet("Öğrenen modellerin ayırma gücü birbirine çok yakın (farklar ölçüm belirsizliğinin içinde); "
        "saf fizik (Newmark) tek başına zayıf kalıyor.")
 bullet("**Asıl fark fiziksel tutarlılıkta:** Fizik kısıtı olmayan modeller (Random Forest, Gradient "
-       f"Boosting, MLP, PINN v1) örneklerin %56–73’ünde, deprem şiddetlendikçe heyelan riskini "
+       f"Boosting, MLP, PINN v1) örneklerin {VIOL}’ünde, deprem şiddetlendikçe heyelan riskini "
        f"azaltıyor. PINN v2’de bu oran {pct(M[MAIN]['mono_violation_rate']['mean'])}.")
 bullet("**Açık kaynak katmanlar** (“+ katmanlar” satırları) tüm modellerde ayırma gücünü belirgin "
        f"artırdı: PINN v2 için AUC {f3(M['pinn_v2']['roc_auc']['mean'])} → {f3(M[MAIN]['roc_auc']['mean'])}, "
@@ -399,6 +403,40 @@ table(["Metrik", "Değer", "Anlamı"], [
 ], [5.0, 3.4, 8.3])
 para(f"Karar eşiği ({f2(metrics['threshold'])}) test setinde değil, ayrı doğrulama bölgelerinde F1’i "
      "maksimize edecek şekilde seçildi — bu, sonucun “şişirilmediğini” garanti eder.", size=10)
+
+st_p = RES / "statistical_evaluation.json"
+if st_p.exists():
+    st = json.loads(st_p.read_text(encoding="utf-8"))
+    SM, ref_m = st["models"], st["protocol"]["reference_model"]
+    doc.add_heading("5.2.1 Güven Aralıkları, Anlamlılık ve Kalibrasyon", level=3)
+    para("Katlar-dışı (OOF) tahminler üzerinden %95 güven aralıkları mekânsal blok bootstrap ile "
+         f"({st['protocol']['n_bootstrap']} tekrar, {st['protocol']['n_blocks']} blok iadeli çekilerek) "
+         "hesaplandı; böylece kümelenmiş heyelanların mekânsal bağımlılığı korunur. Nihai model her "
+         "modelle eşli karşılaştırıldı: birincil test blok-bootstrap ΔAUC (Holm düzeltmeli); DeLong "
+         "testi örnek bağımsızlığı varsaydığı için yalnız destekleyici olarak verildi.", size=10)
+    cmp = {c["model"]: c for c in st["comparisons_vs_reference"]}
+    srows = []
+    for k in ORDER_ALL:
+        if k not in SM:
+            continue
+        a, c = SM[k]["roc_auc"], cmp.get(k)
+        fp = lambda v: "< 0,001" if v < 0.001 else f3(v)
+        srows.append([SM[k]["label"], f"{f3(a['value'])} [{f3(a['ci95'][0])}–{f3(a['ci95'][1])}]",
+                      f3(SM[k]["ece"]),
+                      "referans" if c is None else
+                      f"{c['delta_auc']:+.3f} [{c['delta_auc_ci95_block_bootstrap'][0]:+.3f}, "
+                      f"{c['delta_auc_ci95_block_bootstrap'][1]:+.3f}]".replace(".", ","),
+                      "—" if c is None else fp(c["p_block_bootstrap_holm"])])
+    table(["Model", "AUC [%95 GA]", "ECE", "ΔAUC (nihai − model) [%95 GA]", "p (Holm)"], srows,
+          [4.8, 3.6, 1.6, 4.6, 2.0], highlight=[r[0] for r in srows].index(SM[ref_m]["label"]))
+    worse = [c for c in st["comparisons_vs_reference"] if c["delta_auc_ci95_block_bootstrap"][0] > 0]
+    same = [c for c in st["comparisons_vs_reference"] if c["delta_auc_ci95_block_bootstrap"][0] <= 0]
+    bullet(f"Nihai model {len(worse)} modelden anlamlı olarak daha iyi ayırma gücüne sahip (ΔAUC GA'sı sıfırı "
+           f"içermiyor); {len(same)} modelle farkı istatistiksel olarak ayırt edilemiyor"
+           + (f" ({', '.join(c['label'] for c in same)})." if same else "."))
+    bullet(f"Kalibrasyon: nihai modelde ECE = {f3(SM[ref_m]['ece'])}. Olasılıklar %28,6 pozitif oranlı "
+           "örneklem tasarımına göredir; mutlak risk olarak değil göreli duyarlılık olarak okunmalıdır.")
+    figure("calibration_reliability", "Şekil 3b. Güvenilirlik eğrisi (mekânsal CV katlar-dışı tahminler).", 11.5)
 
 doc.add_heading("5.3 En Önemli Değişkenler (SHAP)", level=2)
 order_names = {"slope_deg": "eğim", "pga_g": "PGA", "elevation_m": "yükseklik",
@@ -555,12 +593,14 @@ table(["Konu", "Sürüm 1 (Temmuz 2026)", "Sürüm 2 (Ekim 2026)"], [
     ["Fiziksel tutarlılık", "Örneklerin ~%60’ında PGA ↑ → risk ↓", f"İhlal {pct(M[MAIN]['mono_violation_rate']['mean'])}"],
     ["Kritik PGA", "≈ 0,55 g, tek sayı; taramada Dₙ sabit kalıyordu",
      f"{f2(cp['critical_pga_g'])} g ({f2(cp['ensemble_range_g'][0])}–{f2(cp['ensemble_range_g'][1])} g), Dₙ her PGA’da yeniden hesaplanıyor"],
-    ["Karşılaştırma", "Yok", "9 model (istatistiksel, ağaç tabanlı, sinir ağı, fizik)"],
+    ["Karşılaştırma", "Yok", f"{sum(k in M for k in ORDER_ALL)} model; blok-bootstrap GA, DeLong, kalibrasyon"],
+    ["Düz arazi (θ = 0)", "Kᵧ = (FS − 1)·sinθ tekilliği: Kᵧ = 0, Dₙ = 10 m (örneklerin %3,3’ü)",
+     "Eğim tabanı 0,001°; Kᵧ limit değerine (c′/γz + tanφ′) yakınsar, düz arazide Dₙ = 0"],
     ["FEM", "Kurulu değildi; konturlar temsiliydi", "FEM-SSR çözücüsü, literatür kıyasıyla doğrulandı"],
     ["Ampirik doğrulama", "Görsel karşılaştırma", f"Sayısal: Spearman ρ = {f2(emp['spearman_binned'])}"],
     ["Ek veri", "Eğim, bakı, yükseklik, PGA, litoloji", "+ pürüzlülük, rölyef, eğrilik, TWI, faya ve dereye uzaklık, Vs30, arazi örtüsü, kil/kum"],
     ["İvme kayıtları", "Yok (sentetik/regresyon)", "136 gerçek AFAD kaydı; poligon bazında kayma simülasyonu"],
-    ["Yeniden üretilebilirlik", "Metrikler elle girilmişti", "Tek komutla tüm analiz; 21 otomatik test"],
+    ["Yeniden üretilebilirlik", "Metrikler elle girilmişti", f"Tek komutla tüm analiz; {N_TESTS} otomatik test"],
 ], [3.4, 6.2, 7.1], align_right_from=99)
 
 # ============================== 8. KISITLAR ================================ #

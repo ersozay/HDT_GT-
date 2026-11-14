@@ -3,6 +3,7 @@
 # Kullanım: ./run_pipeline.sh            (veri hazırsa ~15 dk, Apple M-serisi CPU)
 #           ./run_pipeline.sh --prepare  (öznitelik matrisini de yeniden üretir)
 set -euo pipefail
+export PYTHONUNBUFFERED=1
 # Uzun adımlarda makinenin uykuya geçmesini engelle
 if command -v caffeinate >/dev/null && [[ -z "${CAFFEINATED:-}" ]]; then
   export CAFFEINATED=1; exec caffeinate -i -s "$0" "$@"
@@ -20,9 +21,11 @@ step "12 · Açık kaynak ek katmanlar (ShakeMap, faylar, DEM türevleri, WorldC
 python3 scripts/12_build_layers.py
 step "11 · AFAD ivme kayıtları (ESM)"
 python3 scripts/11_fetch_strong_motion.py
-step "09 · Mekânsal blok CV karşılaştırması (15 model × 5 kat)"
+step "09 · Mekânsal blok CV karşılaştırması (16 model × 5 kat)"
 python3 scripts/09_benchmark.py | tee outputs/logs/benchmark.log
 python3 scripts/09_benchmark.py --models logreg_L,rf_L,gbm_L,gbm_mono_L,mlp_L,pinn_v2_L,pinn_v2_L_nolitho | tee -a outputs/logs/benchmark.log
+step "18 · İstatistiksel değerlendirme (blok-bootstrap GA, DeLong, kalibrasyon)"
+python3 scripts/18_statistical_evaluation.py | tee outputs/logs/statistics.log
 step "03 · Nihai PINN v2 + katmanlar eğitimi + SHAP + metrics.json"
 python3 scripts/03_train_pinn.py --features v3 | tee outputs/logs/train_v3.log
 step "05 · Bölgesel duyarlılık haritası"

@@ -9,6 +9,7 @@ FastAPI uygulaması — Heyelan Dijital Twin API
 Prod'da (frontend build edilmişse) frontend/dist otomatik `/` altında sunulur.
 """
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -21,7 +22,16 @@ if str(_ROOT) not in sys.path:
 
 from backend.routers import predict, map as map_router, results, figures, inventory
 
+@asynccontextmanager
+async def _lifespan(_app):
+    # Modeli süreç başlangıcında yükle (ilk istek gecikmesini önler)
+    from service import get_model
+    get_model()
+    yield
+
+
 app = FastAPI(
+    lifespan=_lifespan,
     title="Heyelan Dijital Twin API",
     description="Fizik tabanlı hibrit PINN heyelan duyarlılık servisi "
                 "(Kahramanmaraş 6 Şubat 2023).",
@@ -31,9 +41,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 app.include_router(predict.router)
@@ -48,15 +57,21 @@ def health():
     return {"status": "ok"}
 
 
-@app.on_event("startup")
-def _warmup():
-    # Modeli süreç başlangıcında yükle (ilk istek gecikmesini önler)
-    from service import get_model
-    get_model()
-
-
 # --- Prod: build edilmiş frontend'i servis et (varsa) ---
 _DIST = _ROOT / "frontend" / "dist"
 if _DIST.exists():
     from fastapi.staticfiles import StaticFiles
-    app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="frontend")
+    from starlette.exceptions import HTTPException as _StarletteHTTPException
+
+    class _SPAStaticFiles(StaticFiles):
+        """İstemci tarafı rotalar (/results, /map …) yenilenince index.html döner."""
+
+        async def get_response(self, path, scope):
+            try:
+                return await super().get_response(path, scope)
+            except _StarletteHTTPException as e:
+                if e.status_code != 404 or path.startswith("api/") or "." in path.rsplit("/", 1)[-1]:
+                    raise
+                return await super().get_response("index.html", scope)
+
+    app.mount("/", _SPAStaticFiles(directory=str(_DIST), html=True), name="frontend")
