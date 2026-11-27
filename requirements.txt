@@ -30,6 +30,7 @@ certifi
 
 # Görselleştirme
 matplotlib>=3.7
+imageio-ffmpeg>=0.5     # scripts/24 video (ffmpeg ikilisi dahil)
 seaborn>=0.12
 
 # FEM — v2'de harici kütüphane gerekmez (src/fem/ssr_fem.py: numpy + scipy)

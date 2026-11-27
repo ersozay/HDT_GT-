@@ -2,6 +2,8 @@
 Physics-Informed Custom Loss Fonksiyonu.
 
 Total Loss = Focal Loss + λ_s · Stabilite Cezası + λ_m · Monotonluk Cezası
+             (+ isteğe bağlı λ_N · L_Newmark + λ_T · L_Topuk — SpatialPhysicsNet deneyi,
+              scripts/22; varsayılan 0 → kapalı)
 
 Bileşenler:
   1. Focal Loss  — sınıf dengesizliğini giderir (heyelan azınlık sınıfı)
@@ -49,8 +51,16 @@ class PhysicsInformedLoss(nn.Module):
         pga_threshold_g: float = 0.10,
         epsilon: float = 0.05,
         lambda_mono: float = 0.0,
+        lambda_newmark: float = 0.0,
+        lambda_toe: float = 0.0,
+        toe_slope_deg: float = 8.0,
+        toe_log_flow: float = -1.5,
     ):
         super().__init__()
+        self.lambda_newmark      = lambda_newmark
+        self.lambda_toe          = lambda_toe
+        self.toe_slope_deg       = toe_slope_deg
+        self.toe_log_flow        = toe_log_flow
         self.lambda_phys         = lambda_phys
         self.lambda_phys_0       = lambda_phys
         self.alpha               = alpha
@@ -115,6 +125,18 @@ class PhysicsInformedLoss(nn.Module):
         return penalty.mean()
 
     @staticmethod
+    def newmark_penalty(p_hat, ky_g, pga_g) -> torch.Tensor:
+        """L_Newmark = mean( ReLU(P − 0.1) · ReLU(Ky − PGA) ) — PGA < Ky iken Dn = 0."""
+        return (torch.relu(p_hat.reshape(-1) - 0.1)
+                * torch.relu(ky_g.reshape(-1) - pga_g.reshape(-1))).mean()
+
+    def toe_penalty(self, p_hat, slope_deg, log_flow) -> torch.Tensor:
+        """L_Topuk: eğim < 8° ve log10(A_km²) < −1.5 (düz, akış toplamayan) → P ≈ 0."""
+        p = p_hat.reshape(-1)
+        flat = (slope_deg.reshape(-1) < self.toe_slope_deg) & (log_flow.reshape(-1) < self.toe_log_flow)
+        return torch.where(flat, torch.clamp(p - self.epsilon, min=0.0), torch.zeros_like(p)).mean()
+
+    @staticmethod
     def path_penalty(p_a: torch.Tensor, p_b: torch.Tensor) -> torch.Tensor:
         """Fizik yolunda x_a → x_b adımında P'nin düşüşüne ceza."""
         return torch.relu(p_a.reshape(-1) - p_b.reshape(-1)).mean()
@@ -127,6 +149,8 @@ class PhysicsInformedLoss(nn.Module):
         pga_g: torch.Tensor,
         p_a: torch.Tensor | None = None,
         p_b: torch.Tensor | None = None,
+        ky_g: torch.Tensor | None = None,
+        log_flow: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, dict]:
         """
         Total loss hesabı.
@@ -154,10 +178,22 @@ class PhysicsInformedLoss(nn.Module):
             total = total + self.lambda_mono * mono
             mono_val = mono.item()
 
+        nm_val = toe_val = 0.0
+        if self.lambda_newmark > 0 and ky_g is not None:
+            nm = self.newmark_penalty(p_hat, ky_g, pga_g)
+            total = total + self.lambda_newmark * nm
+            nm_val = nm.item()
+        if self.lambda_toe > 0 and log_flow is not None:
+            toe = self.toe_penalty(p_hat, slope_deg, log_flow)
+            total = total + self.lambda_toe * toe
+            toe_val = toe.item()
+
         return total, {
             "focal":   fl.item(),
             "physics": phys.item(),
             "mono":    mono_val,
+            "newmark": nm_val,
+            "toe":     toe_val,
             "total":   total.item(),
         }
 

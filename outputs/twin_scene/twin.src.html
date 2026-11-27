@@ -1,0 +1,343 @@
+<title>Kahramanmaraş Heyelan İkizi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Düzen: üstte simülasyon konsolu (harita + kontrol paneli), altında değerlendirme bölümleri tek sütun */
+:root{
+  --bg:#f5f8f7; --surface:#ffffff; --fg:#16302e; --muted:#5b726f; --line:#d5e2e0;
+  --accent:#2c807b; --accent-soft:#d4ebe9; --warn:#c2410c; --bad:#b42318; --good:#1f7a4d; --on-accent:#ffffff;
+  --font-display:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a19; --surface:#162523; --fg:#e3efed; --muted:#93aba7; --line:#2a3d3b;
+  --accent:#5fb3ac; --accent-soft:#1e3b39; --warn:#f59e5b; --bad:#f2786d; --good:#5cc994; --on-accent:#0f1a19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a19; --surface:#162523; --fg:#e3efed; --muted:#93aba7; --line:#2a3d3b;
+  --accent:#5fb3ac; --accent-soft:#1e3b39; --warn:#f59e5b; --bad:#f2786d; --good:#5cc994; --on-accent:#0f1a19; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(1.6rem,3.2vw,2.3rem)} h2{font-size:1.35rem} h3{font-size:1rem}
+p{margin:0;max-width:68ch}
+.eyebrow{font:600 .72rem/1 var(--font-body);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+header{display:flex;flex-direction:column;gap:10px}
+.lede{color:var(--muted);font-size:1.02rem}
+.mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.console{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:900px){.console{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+canvas#map{display:block;width:100%;height:auto;cursor:crosshair}
+.maptag,.clock{position:absolute;top:10px;background:color-mix(in srgb,var(--surface) 88%,transparent);
+  border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:500 .75rem var(--font-mono)}
+.maptag{left:10px} .clock{right:10px;font-weight:600}
+.legend{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);flex-wrap:wrap}
+.ramp{height:10px;width:180px;max-width:40vw;border-radius:2px;border:1px solid var(--line)}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.group{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.group h3{font-size:.76rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-family:var(--font-body);font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 .8rem var(--font-body);padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.row{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.play{font:600 .85rem var(--font-body);padding:8px 12px;border-radius:6px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer;white-space:nowrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:.82rem;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.hint{font-size:.78rem;color:var(--muted)}
+svg.spark{width:100%;height:78px;display:block}
+svg.spark text{fill:var(--muted);font:10px var(--font-mono)}
+section{display:flex;flex-direction:column;gap:14px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:680px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+.pill{display:inline-block;font:600 .7rem/1 var(--font-body);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:999px;white-space:nowrap}
+.p-ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.p-mid{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.p-no{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.best{font-weight:700;color:var(--accent)}
+.sd{color:var(--muted);font-size:.78rem}
+.arch{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.arch svg{min-width:720px;width:100%;height:auto;display:block}
+.arch text{fill:var(--fg);font:12px var(--font-body)} .arch .sub{fill:var(--muted);font:10.5px var(--font-mono)}
+.arch rect{fill:var(--bg);stroke:var(--line)} .arch rect.hot{fill:var(--accent-soft);stroke:var(--accent)}
+.arch path.ln{stroke:var(--muted);fill:none;stroke-width:1.4} .arch .ah{fill:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:.88rem;min-width:0}
+.note b{font-family:var(--font-display)}
+footer{color:var(--muted);font-size:.78rem;max-width:90ch}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">6 Şubat 2023 · Mw 7.7 + 7.5 · 37.74–37.86 °D, 37.76–37.92 °K</span>
+  <h1>Kahramanmaraş Heyelan İkizi</h1>
+  <p class="lede">Envanterin en yoğun heyelan kümesi (208 poligon), 90 m ızgarada. PGA'yı ölçekleyin. İki modelin kayma olasılığını ve gerçek AFAD kaydıyla çözülen Newmark kalıcı yer değiştirmesini Sentinel-2 görüntüsü üzerinde karşılaştırın.</p>
+</header>
+
+<section aria-label="Video">
+  <video src="heyelan_ikizi.mp4" controls playsinline preload="metadata" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#0f1a19"></video>
+  <div class="grid3">
+    <div class="note"><b>1 · Uydu</b><span>Sentinel-2 (ESA, açık veri) depremden önce ve sonra. Beyaz çizgiler haritalanmış heyelanlar. Açık renkli yara izleri kayan topraktır.</span></div>
+    <div class="note"><b>2 · Fizik</b><span>Gerçek AFAD ivme kaydı her 90 m'lik yamaca uygulanıyor. Bu bölgede yalnız fizik formülü heyelanları ayırt edemiyor (ROC-AUC 0,49), çünkü zemin dayanımı kaba jeoloji haritasından geliyor.</span></div>
+    <div class="note"><b>3 · Yapay zekâ</b><span>Fizik kurallı sinir ağı heyelanlara daha yüksek olasılık veriyor (bölgede ROC-AUC 0,74, tüm alanda 0,966). Sarsıntı arttıkça olasılık hiçbir yerde düşmüyor.</span></div>
+  </div>
+  <p class="hint">Aşağıdaki haritada aynı verilerle kendiniz oynayabilirsiniz: katman seçin, PGA kaydırıcısını oynatın, bir piksele tıklayın.</p>
+</section>
+
+<section aria-label="Simülasyon">
+  <div class="console">
+    <div class="mapbox">
+      <canvas id="map" width="864" height="1152" aria-label="Simülasyon haritası; piksel seçmek için tıklayın"></canvas>
+      <div class="maptag" id="tag">Sahne yükleniyor…</div>
+      <div class="clock" id="clock" hidden></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="panel">
+      <div class="group">
+        <h3>Taban</h3>
+        <div class="seg" id="base">
+          <button id="b-post" data-v="post" aria-pressed="true">Sentinel-2 · Ağu 2023</button>
+          <button id="b-pre" data-v="pre" aria-pressed="false">Tem 2022</button>
+          <button id="b-hs" data-v="hs" aria-pressed="false">Kabartma</button>
+        </div>
+        <label class="row" for="inv"><span>Envanter poligonları</span><input type="checkbox" id="inv" checked></label>
+      </div>
+      <div class="group">
+        <h3>Katman</h3>
+        <div class="seg" id="layer">
+          <button id="l-mlp" data-v="p_mlp" aria-pressed="true">P · PINN v2</button>
+          <button id="l-sp" data-v="p_spatial" aria-pressed="false">P · SpatialPhysicsNet</button>
+          <button id="l-dn" data-v="dn" aria-pressed="false">Dₙ (ölçekli)</button>
+          <button id="l-anim" data-v="anim" aria-pressed="false">Dₙ(t) animasyonu</button>
+          <button id="l-none" data-v="none" aria-pressed="false">Yok</button>
+        </div>
+        <label class="row" for="op"><span>Katman opaklığı</span><span class="num" id="opv">75%</span></label>
+        <input type="range" id="op" min="0" max="100" value="75">
+      </div>
+      <div class="group">
+        <h3>Senaryo PGA</h3>
+        <label class="row" for="pga"><span>6 Şubat PGA alanı ×</span><span class="num" id="pgav">1.00</span></label>
+        <input type="range" id="pga" min="0" max="6" step="1" value="3">
+        <p class="hint">Ortalama PGA <span class="num" id="pgamean"></span> g · Dₙ ≥ 10 cm: <span class="num" id="dnshare"></span> · P ≥ eşik: <span class="num" id="pshare"></span></p>
+      </div>
+      <div class="group">
+        <h3>Deprem kaydı · Dₙ(t)</h3>
+        <div class="seg" id="ev">
+          <button id="e-paz" data-v="pazarcik" aria-pressed="true">Pazarcık Mw 7.7</button>
+          <button id="e-elb" data-v="elbistan" aria-pressed="false">Elbistan Mw 7.5</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="play" id="play">▶ Oynat</button>
+          <input type="range" id="t" min="0" max="0" value="0" aria-label="Zaman adımı">
+        </div>
+        <p class="hint" id="evinfo"></p>
+      </div>
+      <div class="group">
+        <h3>Seçili piksel</h3>
+        <p class="hint" id="pickhint">Haritada bir piksele tıklayın: P–PGA eğrisi ve Dₙ(t) burada çizilir.</p>
+        <dl class="kv" id="kv" hidden></dl>
+        <svg class="spark" id="sp1" viewBox="0 0 300 78" preserveAspectRatio="none" hidden></svg>
+        <svg class="spark" id="sp2" viewBox="0 0 300 78" preserveAspectRatio="none" hidden></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Öneri incelemesi</span>
+  <h2>SpatialPhysicsNet önerisi veriyle sınandı</h2>
+  <p>Önerinin her maddesi projenin kendi verisiyle (89.397 örnek, 25.542 heyelan pikseli) ölçüldü. Ölçüm sonuçları aşağıda.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Öneri</th><th>Karar</th><th>Kanıt</th></tr></thead>
+    <tbody>
+      <tr><td>11×11 patch + Conv2d kolu</td><td><span class="pill p-mid">Kazanç yok</span></td><td id="ev-cnn"></td></tr>
+      <tr><td>Swish (nn.SiLU)</td><td><span class="pill p-ok">Uygulandı</span></td><td>Mevcut MLP zaten öğrenilebilir β'lı Swish kullanıyor. Yeni ağda nn.SiLU var.</td></tr>
+      <tr><td>Focal Loss</td><td><span class="pill p-ok">Zaten vardı</span></td><td><span class="mono">src/pinn/loss.py</span>, α = 0,5, γ = 2. Ek olarak fizik-yolu monotonluk kısıtı var (PGA, eğim, doygunluk). Önerinin içermediği en güçlü fizik terimi bu.</td></tr>
+      <tr><td>L<sub>Newmark</sub> = ReLU(P−0,1)·ReLU(Kᵧ−PGA)</td><td><span class="pill p-no">Önerilmez</span></td><td id="ev-nm"></td></tr>
+      <tr><td>L<sub>Topuk</sub> (eğim &lt; 8°, düşük akış)</td><td><span class="pill p-mid">Zararsız, gereksiz</span></td><td>Heyelan piksellerinin %1,05'iyle çakışıyor. Mevcut stabilite cezası (eğim &lt; 10° ve PGA &lt; 0,1 g) bu bölgeyi zaten kapsıyor. "Düz ova" aslında yüksek akış birikimi demek. Vadi tabanı (eğim &lt; 8°, A &gt; 1 km²) heyelan piksellerinin %3,9'unu içeriyor (yayılma/topuk bölgesi). Bu yüzden eşik düşük akışta (A &lt; 0,03 km²) tutuldu.</td></tr>
+      <tr><td>PGA gradyanı kanalı</td><td><span class="pill p-mid">Bilgi taşımıyor</span></td><td>ShakeMap ~900 m çözünürlükte. Patch içi standart sapma 0,0033 g/km, örnekler arası 0,025 g/km. Kanal yamaç ölçeğini değil, bölgesel eğilimi taşıyor.</td></tr>
+      <tr><td>"Filtreler topuktaki 1/10 yükseklik gerilmesini yakalar"</td><td><span class="pill p-no">Bu çözünürlükte değil</span></td><td>DEM 3″ (~90 m). 100–500 m'lik bir yamaçta 1/10 yükseklik 10–50 m, yani piksel altı. CNN 1 km'lik morfolojiyi görüyor (sırt, vadi, yamaç biçimi), topuk gerilmesini görmüyor.</td></tr>
+      <tr><td>Çıktı: deplasman</td><td><span class="pill p-mid">Fizikle hesaplanır</span></td><td>Envanterde deplasman etiketi yok. Öğrenilen bir başlık yalnızca Newmark formülünü ezberlerdi. Buradaki Dₙ, gerçek AFAD kaydıyla rijit-blok zaman-tanım çözümünden geliyor.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <span class="eyebrow">Mimari</span>
+  <h2>Uygulanan ağ</h2>
+  <div class="arch"><svg viewBox="0 0 960 230" role="img" aria-label="SpatialPhysicsNet mimarisi">
+    <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L8,4 L0,8z"/></marker></defs>
+    <rect x="10" y="20" width="170" height="70" rx="6"/><text x="22" y="46">11×11 patch · 4 kanal</text><text class="sub" x="22" y="66">DEM, eğim, log A, |∇PGA|</text>
+    <rect x="215" y="20" width="200" height="70" rx="6" class="hot"/><text x="227" y="46">Conv2d+BN+SiLU ×3</text><text class="sub" x="227" y="66">16→32→pool→32 · 800→64</text>
+    <rect x="10" y="135" width="170" height="70" rx="6"/><text x="22" y="161">Merkez piksel · 61</text><text class="sub" x="22" y="181">c′ φ′ γ Kᵧ PGA log Dₙ …</text>
+    <rect x="455" y="78" width="200" height="70" rx="6" class="hot"/><text x="467" y="104">MLP · BN+SiLU+Dropout</text><text class="sub" x="467" y="124">125→256→128→64→32</text>
+    <rect x="690" y="78" width="120" height="70" rx="6"/><text x="702" y="104">Sigmoid</text><text class="sub" x="702" y="124">P(heyelan)</text>
+    <rect x="690" y="165" width="260" height="50" rx="6"/><text x="702" y="186">Kayıp: Focal + stabilite</text><text class="sub" x="702" y="204">+ fizik-yolu (+ L_N, L_T ablasyon)</text>
+    <path class="ln" d="M180 55 H215" marker-end="url(#ar)"/><path class="ln" d="M415 55 H435 V100 H455" marker-end="url(#ar)"/>
+    <path class="ln" d="M180 170 H435 V126 H455" marker-end="url(#ar)"/><path class="ln" d="M655 113 H690" marker-end="url(#ar)"/>
+    <path class="ln" d="M750 148 V165" marker-end="url(#ar)"/>
+  </svg></div>
+</section>
+
+<section>
+  <span class="eyebrow">Mekânsal blok çapraz doğrulama · 03 ile aynı ayrım</span>
+  <h2>Ablasyon sonuçları</h2>
+  <p id="abl-lede"></p>
+  <div class="tablewrap"><table id="abl"></table></div>
+</section>
+
+<section>
+  <span class="eyebrow">FEM araçları</span>
+  <h2>PLAXIS ve Rocscience yerine açık kaynak araçlar</h2>
+  <div class="grid3">
+    <div class="note"><b>Zaten projede</b><span>Kratos GeoMechanics: PLAXIS "Safety" (c-φ indirgeme) karşılığı. pyslope Bishop: Slide2 karşılığı. gmsh ile ağ, artı kendi SSR çözücüsü. Çapraz doğrulama <span class="mono">scripts/20_fem_crosscheck.py</span> içinde, ortam <span class="mono">.venv_fem</span>.</span></div>
+    <div class="note"><b>Eksik: dinamik zaman-tanım FEM</b><span>OpenSeesPy 3.8.0 bu Mac'te (arm64, Python 3.14) kuruluyor ve çalışıyor (denendi). Sıradaki adım: Pazarcık kaydını DEM kesitinin tabanına uygulayıp Newmark rijit-blok sonucuyla karşılaştırmak.</span></div>
+    <div class="note"><b>Önerideki düzeltmeler</b><span>"SlopeStability / Geo-Python (geotech)" adında yerleşik bir paket yok. PyVista isteğe bağlı, mevcut matplotlib konturları yeterli. FEniCSx Conda ister. SfePy zaten <span class="mono">src/fem/sfepy_solver.py</span> içinde.</span></div>
+  </div>
+</section>
+
+<footer>Veri: Kocaman ve ark. (2025) envanteri · USGS ShakeMap · AFAD/ESM ivme kayıtları · Copernicus Sentinel-2 L2A (ESA) · Copernicus DEM. Kᵧ, litoloji proxy'sine (Macrostrat) dayanır. Olasılıklar örneklem tasarımına göre göreli okunmalıdır. SpatialPhysicsNet haritası kat-0 modelinden geliyor. Dₙ(t), en yakın istasyon kaydının yerel PGA'ya ölçeklenmesiyle tek yönlü rijit blok çözümüdür.</footer>
+</div>
+
+<script>
+const ABL = __ABL__;
+const $ = s => document.querySelector(s);
+const st = {base:"post", layer:"p_mlp", fi:3, op:.75, inv:true, ev:"pazarcik", t:0, playing:false, pick:null};
+const IM = {}; let S, W, H; const data = {};
+const dec = (b, T) => { const s = atob(b), u = new Uint8Array(s.length); for (let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return T===Uint8Array?u:new T(u.buffer); };
+const fmt = (x, d=2) => Number.isFinite(x) ? x.toFixed(d).replace(".", ",") : "–";
+const sgn = (x, d) => (x>=0?"+":"−") + fmt(Math.abs(x), d);
+const pct = x => "%" + fmt(100*x, 1);
+const RP = [[255,255,204,0],[254,217,118,150],[253,141,60,200],[227,26,28,225],[128,0,38,240]];
+const RD = [[255,237,160,170],[254,178,76,210],[227,26,28,235],[84,39,143,245]];
+function ramp(stops, x){ x=Math.max(0,Math.min(1,x)); const n=stops.length-1, i=Math.min(n-1,Math.floor(x*n)), f=x*n-i, a=stops[i], b=stops[i+1]; return a.map((v,k)=>v+(b[k]-v)*f); }
+const dnCm = q => Math.max(0, Math.pow(10, q/255*4-1) - 0.1);
+const dnColor = q => { const d = dnCm(q); return d < 1 ? null : ramp(RD, Math.log10(d)/3); };
+
+async function load(){
+  const r = await fetch("scene.json"); if (!r.ok) throw new Error("scene.json " + r.status);
+  S = await r.json(); W = S.w; H = S.h;
+  data.valid = dec(S.valid, Uint8Array); data.slope = dec(S.slope, Float32Array);
+  data.ky = dec(S.ky, Float32Array); data.pga = dec(S.pga, Float32Array);
+  data.p_mlp = S.p_mlp.map(b=>dec(b,Uint8Array)); data.p_spatial = S.p_spatial.map(b=>dec(b,Uint8Array));
+  data.dn = S.dn_factor.map(b=>dec(b,Uint8Array));
+  data.anim = {}; for (const ev in S.anim) data.anim[ev] = {...S.anim[ev], frames: dec(S.anim[ev].frames, Uint8Array)};
+  if (!S.has_spatial) $("#l-sp").disabled = true;
+  const srcs = {hs:"hillshade.png"}; if (S.satellite.pre) srcs.pre="s2_pre.jpg"; if (S.satellite.post) srcs.post="s2_post.jpg";
+  await Promise.all(Object.entries(srcs).map(([k,src]) => new Promise(res => { const i=new Image(); i.onload=()=>{IM[k]=i;res()}; i.onerror=res; i.src=src; })));
+  if (!IM.post) { st.base="hs"; setSeg("#base","hs"); }
+  ["pre","post"].forEach(k => { if (!IM[k]) $("#b-"+k).disabled = true; });
+  // açılışta en yoğun heyelan pikselini seç (örnek)
+  let best=0,bi=0; for (let i=0;i<W*H;i++){ if(data.valid[i] && data.dn[3][i]>best){best=data.dn[3][i];bi=i;} } st.pick=bi;
+  updateStats(); setEvent(st.ev); draw();
+}
+function setSeg(sel, v){ document.querySelectorAll(sel+" button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===v))); }
+
+const off = document.createElement("canvas");
+function overlay(){
+  let arr=null; const mode=st.layer;
+  if (mode==="p_mlp"||mode==="p_spatial") arr=data[mode][st.fi];
+  else if (mode==="dn") arr=data.dn[st.fi];
+  else if (mode==="anim") arr=data.anim[st.ev].frames.subarray(st.t*W*H,(st.t+1)*W*H);
+  if (!arr || !arr.length) return null;
+  off.width=W; off.height=H; const c=off.getContext("2d"), img=c.createImageData(W,H), px=img.data, v=data.valid;
+  for (let i=0;i<W*H;i++){ if(!v[i]) continue; const col = mode.startsWith("p_") ? ramp(RP, arr[i]/255) : dnColor(arr[i]); if(!col) continue; px[4*i]=col[0];px[4*i+1]=col[1];px[4*i+2]=col[2];px[4*i+3]=col[3]; }
+  c.putImageData(img,0,0); return off;
+}
+const cv = $("#map"), ctx = cv.getContext("2d");
+function xy(lon,lat){ const [x0,y0,x1,y1]=S.bounds; return [(lon-x0)/(x1-x0)*cv.width,(y1-lat)/(y1-y0)*cv.height]; }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const b = IM[st.base] || IM.hs; if (b) { ctx.imageSmoothingEnabled=true; ctx.drawImage(b,0,0,cv.width,cv.height); }
+  const o = overlay(); if (o) { ctx.globalAlpha=st.op; ctx.imageSmoothingEnabled=false; ctx.drawImage(o,0,0,cv.width,cv.height); ctx.globalAlpha=1; }
+  if (st.inv) { ctx.lineWidth=1.6; ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.shadowColor="rgba(0,0,0,.7)"; ctx.shadowBlur=2;
+    for (const r of S.inventory){ ctx.beginPath(); r.forEach(([lo,la],i)=>{const [x,y]=xy(lo,la); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); ctx.stroke(); }
+    ctx.shadowBlur=0; }
+  if (st.pick!=null){ const sx=cv.width/W, i=st.pick%W, j=Math.floor(st.pick/W); ctx.strokeStyle="#00e5ff"; ctx.lineWidth=3; ctx.strokeRect(i*sx-3,j*sx-3,sx+6,sx+6); }
+  const names={p_mlp:"P(heyelan) · PINN v2",p_spatial:"P(heyelan) · SpatialPhysicsNet",dn:"Kalıcı Dₙ · Pazarcık kaydı",anim:"Dₙ(t) · "+(st.ev==="pazarcik"?"Pazarcık":"Elbistan"),none:"Taban görüntü"};
+  $("#tag").textContent = names[st.layer] + ((st.layer.startsWith("p_")||st.layer==="dn") ? ` · PGA ×${S.factors[st.fi]}` : "");
+  const clk=$("#clock"); clk.hidden = st.layer!=="anim"; if (!clk.hidden) clk.textContent = `t = ${data.anim[st.ev].times[st.t].toFixed(0)} s`;
+  legend(); pickInfo();
+}
+function legend(){
+  const L=$("#legend"), isP=st.layer.startsWith("p_");
+  if (isP) L.innerHTML = `<span>P 0</span><canvas class="ramp" id="rp" width="180" height="10"></canvas><span>1</span><span>· karar eşiği ${fmt(S.threshold_mlp)} (PINN v2)</span>`;
+  else if (st.layer==="dn"||st.layer==="anim") L.innerHTML = `<span>Dₙ 1 cm</span><canvas class="ramp" id="rp" width="180" height="10"></canvas><span>10 m · heyelan eşiği 10 cm</span>`;
+  else { L.innerHTML = `<span>Beyaz çizgi: Kocaman ve ark. (2025) envanter poligonları</span>`; return; }
+  const r=$("#rp").getContext("2d"); for (let x=0;x<180;x++){ const c = isP ? ramp(RP,x/179) : ramp(RD,x/179); r.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${Math.max(c[3],90)/255})`; r.fillRect(x,0,1,10); }
+}
+function updateStats(){
+  const f=S.factors[st.fi], v=data.valid; let n=0,sp=0,dn=0,pp=0; const thr=Math.round(S.threshold_mlp*255), dq=Math.round((Math.log10(10.1)+1)/4*255);
+  for (let i=0;i<W*H;i++){ if(!v[i]) continue; n++; sp+=data.pga[i]*f; if(data.dn[st.fi][i]>=dq) dn++; if(data.p_mlp[st.fi][i]>=thr) pp++; }
+  $("#pgav").textContent=f.toFixed(2); $("#pgamean").textContent=fmt(sp/n); $("#dnshare").textContent=pct(dn/n); $("#pshare").textContent=pct(pp/n);
+}
+function setEvent(ev){
+  st.ev=ev; st.t=0; const A=data.anim[ev]; const T=$("#t"); T.max=A.times.length-1; T.value=0;
+  $("#evinfo").textContent = `${A.origin.replace("T"," ")} UTC · en yakın AFAD istasyonu ${A.station} (~${A.station_km} km) · kayıt yerel ShakeMap PGA'sına ölçeklendi · ${A.times.length} kare, 4 s aralık`;
+}
+let timer=null;
+function play(){
+  if (st.playing){ st.playing=false; clearInterval(timer); $("#play").textContent="▶ Oynat"; return; }
+  if (st.layer!=="anim"){ st.layer="anim"; setSeg("#layer","anim"); }
+  const A=data.anim[st.ev]; if (st.t>=A.times.length-1) st.t=0;
+  st.playing=true; $("#play").textContent="❚❚ Durdur";
+  const step = matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 140;
+  timer=setInterval(()=>{ if (st.t>=A.times.length-1){ play(); return; } st.t++; $("#t").value=st.t; draw(); }, step);
+}
+function spark(svg, xs, ys, xl, yl, mark, ylog){
+  svg.hidden=false; const w=300,h=78,l=34,b=16,t=8; const xmin=Math.min(...xs), xmax=Math.max(...xs);
+  const tr = y => ylog ? Math.log10(Math.max(y,0.1)) : y; const yv=ys.map(tr);
+  const ymin = ylog ? -1 : 0, ymax = ylog ? 3 : 1;
+  const X=x=>l+(x-xmin)/(xmax-xmin||1)*(w-l-6), Y=y=>h-b-(y-ymin)/(ymax-ymin)*(h-b-t);
+  const d = xs.map((x,i)=>(i?"L":"M")+X(x).toFixed(1)+","+Y(yv[i]).toFixed(1)).join("");
+  let s = `<line x1="${l}" y1="${h-b}" x2="${w-6}" y2="${h-b}" stroke="var(--line)"/>`;
+  if (mark!=null) s += `<line x1="${l}" x2="${w-6}" y1="${Y(tr(mark)).toFixed(1)}" y2="${Y(tr(mark)).toFixed(1)}" stroke="var(--warn)" stroke-dasharray="3 3"/>`;
+  s += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  s += `<text x="${l}" y="${h-3}">${xl}</text><text x="2" y="${t+6}">${ylog?"10 m":"1"}</text><text x="2" y="${h-b}">${ylog?"1 mm":"0"}</text><text x="${w-6}" y="${t+6}" text-anchor="end">${yl}</text>`;
+  svg.innerHTML=s;
+}
+function pickInfo(){
+  const i=st.pick; if (i==null) return; const kv=$("#kv"); kv.hidden=false; $("#pickhint").hidden=true;
+  const f=S.factors[st.fi], A=data.anim[st.ev], last=(A.times.length-1)*W*H;
+  const rows=[["Eğim",fmt(data.slope[i],1)+"°"],["Kᵧ",fmt(data.ky[i],3)+" g"],[`PGA (×${f})`,fmt(data.pga[i]*f,3)+" g"],
+    ["P · PINN v2",fmt(data.p_mlp[st.fi][i]/255)],["P · Spatial",S.has_spatial?fmt(data.p_spatial[st.fi][i]/255):"–"],
+    [`Dₙ (×${f}, Pazarcık)`,fmt(dnCm(data.dn[st.fi][i]),1)+" cm"],[`Dₙ son · ${st.ev==="pazarcik"?"Pazarcık":"Elbistan"} (×1)`,fmt(dnCm(A.frames[last+i]),1)+" cm"]];
+  if (!data.valid[i]) rows.unshift(["Durum","veri dışı"]);
+  kv.innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("");
+  spark($("#sp1"), S.factors, S.factors.map((_,k)=>data.p_mlp[k][i]/255), "P · PGA ×0,25 → ×2", "PINN v2", S.threshold_mlp, false);
+  spark($("#sp2"), A.times, A.times.map((_,k)=>dnCm(A.frames[k*W*H+i])), `Dₙ(t) · 0–${A.times[A.times.length-1].toFixed(0)} s`, "log Dₙ · eşik 10 cm", 10, true);
+}
+cv.addEventListener("click", e=>{ if(!S) return; const r=cv.getBoundingClientRect(); const i=Math.min(W-1,Math.floor((e.clientX-r.left)/r.width*W)), j=Math.min(H-1,Math.floor((e.clientY-r.top)/r.height*H)); st.pick=j*W+i; draw(); });
+document.querySelectorAll("#base button").forEach(b=>b.onclick=()=>{st.base=b.dataset.v;setSeg("#base",st.base);draw();});
+document.querySelectorAll("#layer button").forEach(b=>b.onclick=()=>{st.layer=b.dataset.v;setSeg("#layer",st.layer);draw();});
+document.querySelectorAll("#ev button").forEach(b=>b.onclick=()=>{ if(st.playing) play(); setEvent(b.dataset.v); setSeg("#ev",st.ev); draw();});
+$("#inv").onchange=e=>{st.inv=e.target.checked;draw();};
+$("#op").oninput=e=>{st.op=e.target.value/100;$("#opv").textContent=e.target.value+"%";draw();};
+$("#pga").oninput=e=>{st.fi=+e.target.value;updateStats();draw();};
+$("#t").oninput=e=>{st.t=+e.target.value; if(st.layer!=="anim"){st.layer="anim";setSeg("#layer","anim");} draw();};
+$("#play").onclick=play;
+
+(function(){
+  const S2=ABL.summary, M=[["pinn_v2_L","PINN v2 (MLP, referans)"],["spatial","SpatialPhysicsNet"],["spatial_phys","Spatial + L_Newmark + L_Topuk"]];
+  const K=[["roc_auc","ROC-AUC",4],["roc_auc_steep","AUC dik",4],["pr_auc","PR-AUC",4],["f1","F1",3],["recall","Duyarlılık",3],["precision","Kesinlik",3],["mono_violation_rate","PGA ihlali",3],["minutes","dk/kat",1]];
+  const best={}; K.forEach(([k])=>{ const vals=M.map(([m])=>S2[m][k]); best[k]=(k==="mono_violation_rate"||k==="minutes")?Math.min(...vals):Math.max(...vals); });
+  const fold=(m,k)=>ABL.folds.filter(r=>r.model===m).map(r=>r[k]);
+  const sd=(m,k)=>{ const v=fold(m,k), mu=v.reduce((a,b)=>a+b,0)/v.length; return Math.sqrt(v.reduce((a,b)=>a+(b-mu)**2,0)/Math.max(1,v.length-1)); };
+  let h="<thead><tr><th>Model</th>"+K.map(([,l])=>`<th class="num">${l}</th>`).join("")+"</tr></thead><tbody>";
+  for (const [m,l] of M){ h+=`<tr><td>${l}</td>`+K.map(([k,,d])=>{ const v=S2[m][k]; const s=(k==="roc_auc"||k==="roc_auc_steep")&&ABL.n_folds>1?` <span class="sd">±${fmt(sd(m,k),3)}</span>`:""; return `<td class="num${v===best[k]&&k!=="minutes"&&k!=="mono_violation_rate"?" best":""}">${fmt(v,d)}${s}</td>`; }).join("")+"</tr>"; }
+  $("#abl").innerHTML=h+"</tbody>";
+  const wins = fold("spatial","roc_auc").filter((v,i)=>v>fold("pinn_v2_L","roc_auc")[i]).length;
+  const bestEp = m => ABL.folds.filter(r=>r.model===m).map(r=>r.epochs_run-15);
+  const thr = m => ABL.folds.filter(r=>r.model===m).map(r=>r.threshold);
+  $("#abl-lede").textContent = `${ABL.n_folds} kat, en fazla ${ABL.epochs_max} epoch, erken durdurma (sabır 15). Karar eşikleri doğrulama kümesinde F1-maks ile seçildi. ± kat-arası standart sapma. Üç modelde de PGA monotonluk ihlali 0.`;
+  $("#ev-cnn").textContent = `5 katta ROC-AUC ${fmt(S2.spatial.roc_auc,4)}, MLP'de ${fmt(S2.pinn_v2_L.roc_auc,4)} (${sgn(S2.spatial.roc_auc-S2.pinn_v2_L.roc_auc,4)}). Dik arazide ${sgn(S2.spatial.roc_auc_steep-S2.pinn_v2_L.roc_auc_steep,4)}. Spatial yalnız ${wins}/5 katta önde. En iyi epoch ${Math.min(...bestEp("spatial"))}–${Math.max(...bestEp("spatial"))}, sonrasında val kaybı artıyor (ezberleme). Aynı poligonun noktaları neredeyse aynı patch'i paylaşıyor. Eğitim ${fmt(S2.spatial.minutes/S2.pinn_v2_L.minutes,1)}× yavaş.`;
+  $("#ev-nm").textContent = `Heyelan piksellerinin %${fmt(100*ABL.positives_ky_gt_pga_frac,0)}'inde Kᵧ > PGA (c′, φ′ litoloji proxy'si, ~1 km ShakeMap), yani ceza bu gerçek heyelanları bastırıyor. Model olasılıkları aşağı çekiyor. Doğrulamada seçilen eşik ${fmt(Math.min(...thr("spatial_phys")))}–${fmt(Math.max(...thr("spatial_phys")))} aralığına iniyor (spatial: ${fmt(Math.min(...thr("spatial")))}–${fmt(Math.max(...thr("spatial")))}). Bu yüzden duyarlılık ${sgn(S2.spatial_phys.recall-S2.spatial.recall,3)} artarken kesinlik ${sgn(S2.spatial_phys.precision-S2.spatial.precision,3)} düşüyor. Sıralama kalitesi kötüleşiyor: AUC ${sgn(S2.spatial_phys.roc_auc-S2.spatial.roc_auc,4)}, dik AUC ${sgn(S2.spatial_phys.roc_auc_steep-S2.spatial.roc_auc_steep,4)}. Fizik zaten Kᵧ ve log Dₙ özniteliklerinde ve monotonluk kısıtında var.`;
+})();
+load().catch(e=>{ $("#tag").textContent="Sahne verisi yüklenemedi: "+e.message; });
+</script>

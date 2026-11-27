@@ -16,7 +16,7 @@ lisansla, nasıl yeniden üretilir, sınırlar neler" sorularını tek yerde yan
 | Litoloji (proxy) | Macrostrat API (Peters ve ark. 2018) | CC BY 4.0 | Hayır |
 | İvme kayıtları | AFAD TK ağı (doi:10.7914/SN/TK), ESM v3.0 (doi:10.13127/esm.3) | Ağ varsayılan lisansı (D) — atıf | Hayır (script 11) |
 | Toprak nemi, yağış | ERA5-Land (Muñoz-Sabater ve ark. 2021), Open-Meteo API | Copernicus lisansı / CC BY 4.0 | Hayır (script 17) |
-| Sentinel-2 L2A | ESA Copernicus (AWS / Google Earth Engine) | Copernicus açık lisansı | Hayır |
+| Sentinel-2 L2A | ESA Copernicus (AWS / Google Earth Engine) | Copernicus açık lisansı — atıf: "Contains modified Copernicus Sentinel data 2022, 2023" | Yalnız türev görüntüler (`outputs/twin_scene/*.jpg`, video) |
 | **MTA jeoloji haritası** | MTA Genel Müdürlüğü | **Ücretli, yazılı izin gerekir** — kullanılmadı; resmi talep taslağı hazır | — |
 
 **Bilinçli olarak kullanılmayanlar:** MTA Yerbilimleri Harita Görüntüleyicisi'nden

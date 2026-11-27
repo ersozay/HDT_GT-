@@ -39,8 +39,15 @@ def load_checkpoint(ckpt_path: str | Path, scaler_path: str | Path | None = None
     from ..data_engineering.feature_matrix import ALL_FEATURE_COLUMNS
 
     ckpt = torch.load(Path(ckpt_path), map_location="cpu", weights_only=False)
-    n_in = int(ckpt["model_state"]["layer1.0.weight"].shape[1])
-    feat_cols = list(ckpt.get("feat_cols") or ALL_FEATURE_COLUMNS)[:n_in]
+    spatial = "cnn.0.0.weight" in ckpt["model_state"]
+    if spatial:
+        from .spatial_model import SpatialPhysicsNet
+        feat_cols = list(ckpt["feat_cols"])
+        model = SpatialPhysicsNet(n_tab=sum(not c.startswith("patch_") for c in feat_cols))
+    else:
+        n_in = int(ckpt["model_state"]["layer1.0.weight"].shape[1])
+        feat_cols = list(ckpt.get("feat_cols") or ALL_FEATURE_COLUMNS)[:n_in]
+        model = LandslidePINN(in_features=n_in)
 
     sc = ckpt.get("scaler")
     if sc is None and scaler_path is not None:
@@ -53,7 +60,6 @@ def load_checkpoint(ckpt_path: str | Path, scaler_path: str | Path | None = None
         thr = json.loads(Path(threshold_path).read_text()).get("decision_threshold")
     thr = float(thr if thr is not None else 0.5)
 
-    model = LandslidePINN(in_features=n_in)
     model.load_state_dict(ckpt["model_state"])
     model.eval()
     meta = {k: v for k, v in ckpt.items() if k not in ("model_state", "optimizer", "scaler")}

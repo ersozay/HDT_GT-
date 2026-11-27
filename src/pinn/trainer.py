@@ -107,12 +107,14 @@ class PINNTrainer:
         slope: np.ndarray,
         pga: np.ndarray,
         shuffle: bool = True,
+        aux: list[np.ndarray] = (),
     ) -> DataLoader:
         dataset = TensorDataset(
             self._to_tensor(X),
             self._to_tensor(y),
             self._to_tensor(slope),
             self._to_tensor(pga),
+            *(self._to_tensor(a) for a in aux),
         )
         gen = None
         if self.config.seed is not None:
@@ -131,6 +133,7 @@ class PINNTrainer:
         slope_val: np.ndarray,
         pga_val: np.ndarray,
         path_sampler=None,
+        aux_train: dict[str, np.ndarray] | None = None,
     ) -> TrainHistory:
         """
         Modeli eğitir.
@@ -142,12 +145,15 @@ class PINNTrainer:
         slope_train/val  : Eğim değerleri (fizik penaltı için)
         pga_train/val    : PGA değerleri (fizik penaltı için)
         path_sampler     : PhysicsPathSampler — fizik-yolu kolokasyon çiftleri
+        aux_train        : kayba anahtar sözcükle iletilen ek ham diziler (ör. ky_g, log_flow)
 
         Döndürür
         --------
         TrainHistory
         """
-        train_loader = self._make_dataloader(X_train, y_train, slope_train, pga_train)
+        aux_keys = list(aux_train or {})
+        train_loader = self._make_dataloader(X_train, y_train, slope_train, pga_train,
+                                             aux=[aux_train[k] for k in aux_keys])
         history = TrainHistory()
 
         best_val_loss = float("inf")
@@ -173,7 +179,7 @@ class PINNTrainer:
                 Xa_np, Xb_np = path_sampler.sample(len(X_train))
                 Xa_all, Xb_all = self._to_tensor(Xa_np), self._to_tensor(Xb_np)
 
-            for bi, (X_b, y_b, slope_b, pga_b) in enumerate(train_loader):
+            for bi, (X_b, y_b, slope_b, pga_b, *aux_b) in enumerate(train_loader):
                 self.optimizer.zero_grad()
                 p_hat = self.model(X_b)
                 p_a = p_b = None
@@ -186,7 +192,8 @@ class PINNTrainer:
                     p_a = self.model(Xa_all[sl])
                     p_b = self.model(Xb_all[sl])
                     self.model.train()
-                loss, components = self.loss_fn(p_hat, y_b, slope_b, pga_b, p_a=p_a, p_b=p_b)
+                loss, components = self.loss_fn(p_hat, y_b, slope_b, pga_b, p_a=p_a, p_b=p_b,
+                                                **dict(zip(aux_keys, aux_b)))
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.model.parameters(), max_norm=1.0)
                 self.optimizer.step()

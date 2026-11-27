@@ -15,6 +15,8 @@ Modeller
   mlp        : Aynı mimari, yalnız Focal Loss (fizik yok)
   pinn_v1    : Focal + stabilite cezası (tezdeki ilk sürüm)
   pinn_v2    : Focal + stabilite + fizik-yolu (PGA, eğim) kolokasyon kısıtı (önerilen)
+  spatial    : SpatialPhysicsNet (11×11 patch CNN + MLP), pinn_v2 kaybı
+  spatial_phys: spatial + L_Newmark + L_Topuk (scripts/22 ablasyonu)
 """
 from __future__ import annotations
 
@@ -97,7 +99,7 @@ class SklearnModel:
 
 @dataclass
 class NeuralModel:
-    """LandslidePINN sarmalayıcısı (mlp / pinn_v1 / pinn_v2)."""
+    """LandslidePINN / SpatialPhysicsNet sarmalayıcısı."""
     feat_cols: list[str]
     name: str = "pinn_v2"
     epochs: int = 120
@@ -106,18 +108,27 @@ class NeuralModel:
     seed: int = 42
     verbose: bool = False
     checkpoint_dir: str | None = None
+    lambda_newmark: float = 1.0
+    lambda_toe: float = 1.0
+
+    @property
+    def _spatial(self) -> bool:
+        return self.name.startswith("spatial")
 
     def _loss(self):
         from config import (FOCAL_ALPHA, FOCAL_GAMMA, PHYS_SLOPE_THRESHOLD,
                             PHYS_PGA_THRESHOLD, TRAIN_CONFIG)
         from ..pinn.loss import PhysicsInformedLoss
-        use_phys = self.name in ("pinn_v1", "pinn_v2")
+        use_phys = self.name in ("pinn_v1", "pinn_v2") or self._spatial
+        extra = self.name == "spatial_phys"
         return PhysicsInformedLoss(
             lambda_phys=TRAIN_CONFIG["lambda_phys"] if use_phys else 0.0,
             alpha=FOCAL_ALPHA, gamma=FOCAL_GAMMA,
             slope_threshold_deg=PHYS_SLOPE_THRESHOLD,
             pga_threshold_g=PHYS_PGA_THRESHOLD,
-            lambda_mono=self.lambda_mono if self.name == "pinn_v2" else 0.0,
+            lambda_mono=self.lambda_mono if self.name == "pinn_v2" or self._spatial else 0.0,
+            lambda_newmark=self.lambda_newmark if extra else 0.0,
+            lambda_toe=self.lambda_toe if extra else 0.0,
         ), use_phys
 
     def fit(self, X, y, X_va, y_va):
@@ -140,7 +151,17 @@ class NeuralModel:
             max_lambda=TRAIN_CONFIG["max_lambda"] if use_phys else 0.0,
             device=self.device, seed=self.seed, verbose=self.verbose,
         )
-        model = LandslidePINN(in_features=X.shape[1])
+        aux = None
+        if self._spatial:
+            from ..pinn.spatial_model import SpatialPhysicsNet
+            n_tab = sum(not c.startswith("patch_") for c in self.feat_cols)
+            assert all(c.startswith("patch_") for c in self.feat_cols[n_tab:]), "patch sütunları sonda olmalı"
+            model = SpatialPhysicsNet(n_tab=n_tab)
+            iflow = self.feat_cols.index(f"patch_log_flow_{model.size ** 2 // 2}")
+            aux = {"ky_g": X[:, self.feat_cols.index("ky_g")].astype(np.float32),
+                   "log_flow": X[:, iflow].astype(np.float32)}
+        else:
+            model = LandslidePINN(in_features=X.shape[1])
         self.trainer = PINNTrainer(model, loss_fn, cfg)
         self.trainer.metadata = {
             "feat_cols": list(self.feat_cols),
@@ -149,7 +170,7 @@ class NeuralModel:
             "scaler": {"mean": self._mean, "std": self._std},
         }
         sampler = None
-        if self.name == "pinn_v2":
+        if self.name == "pinn_v2" or self._spatial:
             from config import Z_REF_M
             from ..pinn.physics_paths import PhysicsPathSampler
             sampler = PhysicsPathSampler(X, self.feat_cols, self._mean, self._std,
@@ -159,7 +180,7 @@ class NeuralModel:
             X[:, isl].astype(np.float32), X[:, ipg].astype(np.float32),
             Xvn.astype(np.float32), y_va.astype(np.float32),
             X_va[:, isl].astype(np.float32), X_va[:, ipg].astype(np.float32),
-            path_sampler=sampler,
+            path_sampler=sampler, aux_train=aux,
         )
         self.model = self.trainer.load_best().to("cpu").eval()
         return self
@@ -179,6 +200,6 @@ def make_model(name: str, feat_cols: list[str], **kw):
         return NewmarkScore(feat_cols)
     if name in ("logreg", "rf", "gbm", "gbm_mono"):
         return SklearnModel(feat_cols, name)
-    if name in ("mlp", "pinn_v1", "pinn_v2"):
+    if name in ("mlp", "pinn_v1", "pinn_v2", "spatial", "spatial_phys"):
         return NeuralModel(feat_cols, name, **kw)
     raise ValueError(f"Bilinmeyen model: {name}")

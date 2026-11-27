@@ -61,6 +61,8 @@ Uygulamanın sayfaları:
 | 16 | `label_noise` | Etiket kirliliği (PU) duyarlılığı |
 | 17 | `rainfall_scenario` | Yağış senaryosu (ERA5-Land + boşluk suyu basıncı) |
 | 18 | `statistical_evaluation` | Blok-bootstrap %95 GA, ΔAUC (Holm), DeLong, kat-eşli testler, kalibrasyon (ECE) |
+| 22 | `spatial_physics_net` | SpatialPhysicsNet (11×11 patch CNN + MLP) ve L_Newmark / L_Topuk ablasyonu, 5 kat |
+| 23 | `twin_scene` | Simülasyon sahnesi: PGA senaryosu, Dₙ(t), Sentinel-2 öncesi/sonrası → `outputs/twin_scene/` |
 
 ## Atıf
 
