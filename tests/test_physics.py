@@ -82,3 +82,20 @@ def test_flat_ground_has_finite_ky_and_no_displacement():
         ky = float(CriticalAcceleration(StaticFS(10.0, 30.0, 19.0, 5.0, th), th))
         assert ky == pytest.approx(10.0 / (19.0 * 5.0) + np.tan(np.deg2rad(30.0)), rel=1e-4)
         assert float(NewmarkDisplacement(ky, 0.5)) == 0.0
+
+
+def test_dynamic_fs_reduces_normal_stress():
+    # c'=10, φ'=30°, γ=19, z=5, θ=30°, kh=0.3 — elle hesap:
+    # N = 95·(0.75 − 0.3·0.4330) = 58.91 ; τ_R = 10 + 58.91·tan30 = 44.01
+    # T = 95·0.4330 + 0.3·95·0.75 = 62.51 → FS = 0.704
+    assert DynamicFS(10, 30, 19, 5, 30, 0.3) == pytest.approx(0.704, abs=2e-3)
+
+
+def test_jibson2007_arias_equations():
+    from src.geomechanics.newmark import NewmarkDisplacementIa
+    # Denk. 9: log Dn = 2.401·log(1) − 3.481·log(0.1) − 3.230 = 0.251 → 1.78 cm
+    assert NewmarkDisplacementIa(0.1, 1.0) * 100 == pytest.approx(10 ** 0.251, rel=1e-3)
+    # Denk. 10: log Dn = 0.561·log(1) − 3.833·log(0.25) − 1.474 → 6.82 cm
+    assert NewmarkDisplacementIa(0.1, 1.0, pga_g=0.4) * 100 == pytest.approx(6.82, rel=1e-2)
+    # Ky ≥ amax → kayma yok
+    assert NewmarkDisplacementIa(0.5, 1.0, pga_g=0.4) == 0.0

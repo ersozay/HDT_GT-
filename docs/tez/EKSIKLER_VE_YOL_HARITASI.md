@@ -22,7 +22,7 @@ Aşama aşama özet [README.md](README.md) dosyasında, görsellerin dizini [gor
 | # | Konu | Durum | Not |
 |---|---|---|---|
 | B1 | Teknik rapor (`Heyelan_Dijital_Twin_Rapor.docx`) | 🟡 | `docs/build_report.py` FEM çapraz doğrulama figürlerini henüz içermiyor |
-| B2 | **Tez metni (Trakya Üniv. FBE yazım kılavuzu formatında)** | ⬜ | Bölümler: Giriş · Literatür · Veri · Yöntem (fizik, FEM, PINN) · Bulgular · Tartışma · Sonuç. Rapor ve V2_SONUCLAR'dan derlenebilir |
+| B2 | **Tez metni (GTÜ Lisansüstü Eğitim Enstitüsü tez yazım kılavuzu formatında)** | ⬜ | Bölümler: Giriş · Literatür · Veri · Yöntem (fizik, FEM, PINN) · Bulgular · Tartışma · Sonuç. Rapor ve V2_SONUCLAR'dan derlenebilir |
 | B3 | **Savunma sunumu (~20–25 slayt)** | ⬜ | Görseller `gorseller/` altında aşama sırasıyla hazır. Akış: problem → veri → fizik → FEM doğrulama → PINN → Kritik PGA → senaryo → sınırlar |
 | B4 | Jüri soru-cevap listesi | 🟡 | `docs/YAYIN_HAZIRLIK.md` §4; FEM soruları aşağıda (C) |
 | B5 | Canlı demo (web uygulaması) | ✅ | `./run_app.sh`; bağlantı sorununa karşı ekran kaydı alınmalı |

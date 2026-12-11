@@ -1,6 +1,6 @@
 # Heyelan Dijital İkizi — Kahramanmaraş 6 Şubat 2023
 
-Zeynep Ersöz · Trakya Üniversitesi
+Aykut Ersöz · Gebze Teknik Üniversitesi
 
 Bu proje, depremle tetiklenen heyelanlar için fizik kısıtlı hibrit bir dijital ikiz kurar ve şu soruyu yanıtlar: **bir yamaç, hangi yer ivmesinde (PGA) ve hangi zemin nemi koşulunda kaymaya başlar?** Bileşenleri:
 - **Mohr-Coulomb + Newmark:** analitik formül ve gerçek AFAD ivme kayıtlarıyla zaman-tanım alanında çözüm

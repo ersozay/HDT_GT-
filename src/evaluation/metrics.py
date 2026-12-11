@@ -159,7 +159,7 @@ def delong_test(y: np.ndarray, p1: np.ndarray, p2: np.ndarray) -> dict:
     s10, s01 = np.cov(np.vstack(v10)), np.cov(np.vstack(v01))
     var = (s10[0, 0] + s10[1, 1] - 2 * s10[0, 1]) / m + (s01[0, 0] + s01[1, 1] - 2 * s01[0, 1]) / n
     diff = aucs[0] - aucs[1]
-    z = diff / np.sqrt(var) if var > 0 else np.inf * np.sign(diff)
+    z = diff / np.sqrt(var) if var > 0 else (0.0 if diff == 0 else np.inf * np.sign(diff))
     return {"auc1": float(aucs[0]), "auc2": float(aucs[1]), "delta": float(diff),
             "z": float(z), "p_value": float(2 * norm.sf(abs(z)))}
 
