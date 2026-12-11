@@ -2,6 +2,8 @@
 
 Aykut Ersöz · Gebze Teknik Üniversitesi
 
+Yazılım geliştirme katkısı: Zeynep Ersöz (Trakya Üniversitesi)
+
 Bu proje, depremle tetiklenen heyelanlar için fizik kısıtlı hibrit bir dijital ikiz kurar ve şu soruyu yanıtlar: **bir yamaç, hangi yer ivmesinde (PGA) ve hangi zemin nemi koşulunda kaymaya başlar?** Bileşenleri:
 - **Mohr-Coulomb + Newmark:** analitik formül ve gerçek AFAD ivme kayıtlarıyla zaman-tanım alanında çözüm
 - **FEM:** Kayma Dayanımı Azaltma (SSR) yöntemi

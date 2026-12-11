@@ -206,6 +206,7 @@ para("Hibrit Heyelan Duyarlılık Modeli", bold=True, color=NAVY, size=18, align
 para("Kahramanmaraş · 6 Şubat 2023 Depremi (Mw 7.8 + 7.5)", color=BLUE, size=13, align=WD_ALIGN_PARAGRAPH.CENTER, after=4)
 para("FEM + Newmark + Fizik-Bilgili Yapay Sinir Ağı (PINN)", color=GRAY, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, after=40)
 para("Aykut Ersöz · Gebze Teknik Üniversitesi", bold=True, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
+para("Yazılım geliştirme katkısı: Zeynep Ersöz (Trakya Üniversitesi)", size=10, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
 para("Teknik Özet Raporu · Sürüm 2 · Ekim 2026", color=GRAY, size=11, align=WD_ALIGN_PARAGRAPH.CENTER)
 page_break()
 
