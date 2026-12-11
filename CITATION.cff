@@ -10,7 +10,6 @@ authors:
     affiliation: "Trakya Üniversitesi"
 version: "3.1"
 date-released: 2026-10-25
-license: MIT
 repository-code: "https://github.com/ersozay/HDT_GT-"
 keywords:
   - coseismic landslides

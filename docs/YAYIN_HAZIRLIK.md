@@ -26,8 +26,10 @@ engeli yaratırdı. `~/Downloads/Kahramanmaras_2023_Landslides_QGIS.zip` içinde
 
 ## 2. Veri ve kod erişilebilirlik beyanı (makaleye eklenecek metin)
 
+_Not: Depoda şu an lisans dosyası yok (tüm hakları saklı). Makale gönderiminden önce bir açık kaynak lisansı (ör. MIT) eklenirse bu metne lisans adı da yazılmalı ve CITATION.cff'e `license:` satırı eklenmeli._
+
 > Bu çalışmanın kodu ve eğitilmiş modelleri https://github.com/ersozay/HDT_GT- adresinde
-> MIT lisansıyla açıktır. Kullanılan tüm girdi verileri açık kaynaklardan
+> erişilebilirdir. Kullanılan tüm girdi verileri açık kaynaklardan
 > (USGS ShakeMap, Copernicus DEM, ESA WorldCover, ISRIC SoilGrids, GEM Global Active
 > Faults, ESM/AFAD ivme kayıtları, ERA5-Land, Macrostrat) ve Kocaman ve ark. (2025)
 > envanterinden `run_pipeline.sh` ile yeniden üretilir. Ara ürünler (sonuç tabloları,
