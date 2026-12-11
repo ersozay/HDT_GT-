@@ -302,7 +302,47 @@ export interface Validation {
   caveats: string[];
 }
 
+export interface PolygonClassRow {
+  polygon_id: number;
+  lon: number;
+  lat: number;
+  area_ha: number;
+  slope: number | null;
+  fs: number | null;
+  oof_p: number | null;
+  dn_cm: number;
+  ky_g: number;
+  pga_g: number;
+  event: string;
+  dist_rupture_km: number;
+  dist_fault_km: number;
+  trigger_class: 1 | 2 | 3 | 4;
+  trigger_label: string;
+  pga_ky_ratio: number;
+  shape_type: string;
+  twin_detected: boolean;
+  pga_bin: string;
+  rupture_bin: string;
+  area_bin: string;
+  dn_bin: string;
+  fs_bin: string;
+}
+
+export interface PolygonClasses {
+  rows: PolygonClassRow[];
+  summary: {
+    n: number;
+    threshold_pinn: number;
+    classes: Record<string, { n: number; detected_pct: number }>;
+    detected_pct_all: number;
+    false_alarm_pct_background: number;
+    cv_roc_auc_mean: number;
+    cv_roc_auc_std: number;
+  };
+}
+
 export const api = {
+  polygonClasses: () => get<PolygonClasses>("/api/results/polygon-classes"),
   predictPoint: (b: PointInput) => post<PointResult>("/api/predict/point", b),
   criticalPga: (b: Omit<PointInput, "pga"> & { pga_min?: number; pga_max?: number; step?: number }) =>
     post<CriticalResult>("/api/predict/critical-pga", b),

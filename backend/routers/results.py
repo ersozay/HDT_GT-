@@ -86,6 +86,13 @@ def results_newmark_sim_validation():
 
 
 
+@router.get("/results/polygon-classes")
+def results_polygon_classes():
+    """2.596 poligonun deprem-tetikleme sınıfı ve özeti (scripts/25)."""
+    rows = _read_json(_RESULTS / "polygon_classes.json")["rows"]
+    return {"rows": rows, "summary": _read_json(_RESULTS / "polygon_classes_summary.json")}
+
+
 @router.get("/results/statistics")
 def results_statistics():
     """Blok-bootstrap GA, DeLong / kat-eşli testler ve kalibrasyon (scripts/18)."""

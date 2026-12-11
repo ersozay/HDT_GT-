@@ -6,6 +6,7 @@ const links = [
   { to: "/predictor", label: "Tahmin" },
   { to: "/critical-pga", label: "Kritik PGA" },
   { to: "/map", label: "Harita" },
+  { to: "/classes", label: "Sınıflandırma" },
   { to: "/methodology", label: "Yöntem" },
   { to: "/validation", label: "Doğrulama" },
   { to: "/results", label: "Sonuçlar" },

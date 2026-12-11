@@ -12,12 +12,21 @@ from functools import lru_cache
 
 import numpy as np
 
-from config import DATA_PROCESSED, DATA_RAW, OUTPUTS_DIR, INVENTORY_KML
+from config import DATA_PROCESSED, DATA_RAW, OUTPUTS_DIR, INVENTORY_KML, PGA_RASTER
 
 LAYER_DIR = DATA_PROCESSED / "layers"
+# layers/ dışında duran rasterlar; ShakeMap ızgarası zaten kaba (~0.0083°), seyreltilmez
+_LAYER_PATHS = {"pga_g": PGA_RASTER}
+_NO_STRIDE = {"pga_g"}
+
+
+def _path(name):
+    return _LAYER_PATHS.get(name, LAYER_DIR / f"{name}.tif")
+
 
 # ad → (başlık, birim, colormap, ters?, kaynak)
 RASTER_LAYERS = {
+    "pga_g":           ("PGA — tepe yer ivmesi (2 olay zarfı)", "g", "YlOrRd", False, "USGS ShakeMap"),
     "pgv_cms":         ("PGV — en büyük yer hızı (2 olay zarfı)", "cm/s", "Oranges", False, "USGS ShakeMap"),
     "mmi":             ("MMI — değiştirilmiş Mercalli şiddeti", "", "Oranges", False, "USGS ShakeMap"),
     "vs30":            ("Vs30 — zemin kayma dalgası hızı", "m/s", "Purples", False, "USGS ShakeMap"),
@@ -43,8 +52,9 @@ DISPLAY_STRIDE = 3          # 0.000833° → ~0.0025° (PNG boyutu için)
 
 def _read_display(name):
     import rasterio
-    with rasterio.open(LAYER_DIR / f"{name}.tif") as ds:
-        h, w = ds.height // DISPLAY_STRIDE, ds.width // DISPLAY_STRIDE
+    stride = 1 if name in _NO_STRIDE else DISPLAY_STRIDE
+    with rasterio.open(_path(name)) as ds:
+        h, w = ds.height // stride, ds.width // stride
         from rasterio.enums import Resampling
         rs = Resampling.mode if name == "landcover" else Resampling.average
         a = ds.read(1, out_shape=(h, w), resampling=rs).astype(float)
@@ -58,7 +68,7 @@ def _read_display(name):
 def available_layers() -> list[dict]:
     out = []
     for k, (title, unit, _, rev, src) in RASTER_LAYERS.items():
-        if (LAYER_DIR / f"{k}.tif").exists():
+        if _path(k).exists():
             out.append({"id": k, "title": title, "unit": unit, "source": src,
                         "categorical": k == "landcover"})
     return out
@@ -84,6 +94,8 @@ def layer_png(name: str) -> bytes:
         cm = matplotlib.colormaps[cmap + ("_r" if rev else "")]
         rgba = (cm(norm(np.nan_to_num(a, nan=lo))) * 255).astype(np.uint8)
         rgba[..., 3] = np.where(np.isfinite(a), 185, 0)
+        if name == "pga_g":     # ShakeMap ızgarası geniş; zayıf sarsıntı saydamlaşsın
+            rgba[..., 3] = (np.clip(norm(np.nan_to_num(a, nan=lo)), 0, 1) ** 0.7 * 200).astype(np.uint8)
     buf = io.BytesIO()
     Image.fromarray(rgba, mode="RGBA").save(buf, format="PNG", optimize=True)
     return buf.getvalue()

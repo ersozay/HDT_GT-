@@ -14,6 +14,8 @@ const MapView = lazy(() => import("./pages/MapView"));
 const Methodology = lazy(() => import("./pages/Methodology"));
 const Validation = lazy(() => import("./pages/Validation"));
 const Results = lazy(() => import("./pages/Results"));
+const Classes = lazy(() => import("./pages/Classes"));
+const TwinMap = lazy(() => import("./pages/TwinMap"));
 
 function PageFallback() {
   return (
@@ -36,7 +38,9 @@ export default function App() {
               <Route path="/" element={<Overview />} />
               <Route path="/predictor" element={<Predictor />} />
               <Route path="/critical-pga" element={<CriticalPGA />} />
-              <Route path="/map" element={<MapView />} />
+              <Route path="/map" element={<TwinMap />} />
+              <Route path="/map/katmanlar" element={<MapView />} />
+              <Route path="/classes" element={<Classes />} />
               <Route path="/methodology" element={<Methodology />} />
               <Route path="/validation" element={<Validation />} />
               <Route path="/results" element={<Results />} />

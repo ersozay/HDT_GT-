@@ -80,3 +80,7 @@ outputs/cache/
 
 # Simülasyon sahnesi verisi: envanter poligon koordinatlarını içerir, 5 MB; scripts/23 ile yeniden üretilir
 outputs/twin_scene/scene.json
+
+# Yerel ortam değişkenleri (MapTiler anahtarı vb.)
+*.local
+.env

@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    host: true, // aynı Wi-Fi'daki telefondan erişim için
     proxy: {
       "/api": {
         target: "http://localhost:8010",

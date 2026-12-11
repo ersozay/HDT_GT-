@@ -109,6 +109,13 @@ def test_results_endpoints(client):
         assert client.get(url).status_code == 200
 
 
+def test_polygon_classes(client):
+    d = client.get("/api/results/polygon-classes").json()
+    assert len(d["rows"]) == 2596
+    assert {r["trigger_class"] for r in d["rows"]} <= {1, 2, 3, 4}
+    assert sum(c["n"] for c in d["summary"]["classes"].values()) == 2596
+
+
 def test_inventory_unknown_id_404(client):
     assert client.get("/api/inventory/__yok__").status_code == 404
 

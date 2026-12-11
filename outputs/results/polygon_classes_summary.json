@@ -1,0 +1,26 @@
+{
+  "n": 2596,
+  "threshold_pinn": 0.45,
+  "classes": {
+    "Güçlü deprem tetiklemesi": {
+      "n": 553,
+      "detected_pct": 98.0
+    },
+    "Deprem tetiklemesi": {
+      "n": 793,
+      "detected_pct": 91.3
+    },
+    "Eşiğe yakın": {
+      "n": 396,
+      "detected_pct": 91.4
+    },
+    "Fizik eşiğinin altında": {
+      "n": 854,
+      "detected_pct": 73.5
+    }
+  },
+  "detected_pct_all": 86.9,
+  "false_alarm_pct_background": 8.2,
+  "cv_roc_auc_mean": 0.9647,
+  "cv_roc_auc_std": 0.0131
+}

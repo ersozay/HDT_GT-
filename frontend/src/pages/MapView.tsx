@@ -26,6 +26,7 @@ import {
 import { Card, CardTitle } from "../components/Card";
 import RiskBadge from "../components/RiskBadge";
 import Spinner from "../components/Spinner";
+import { TRIGGER_CLASSES, CLASS_IDS } from "../triggerClasses";
 
 // Leaflet varsayılan ikon yolu düzeltmesi (Vite)
 import markerIcon from "leaflet/dist/images/marker-icon.png";
@@ -69,7 +70,10 @@ export default function MapView() {
   const [sim, setSim] = useState<NewmarkSim | null>(null);
   const [frame, setFrame] = useState<number>(-1); // -1 → simülasyon kapalı
   const [playing, setPlaying] = useState(false);
+  const [classOf, setClassOf] = useState<Map<string, 1 | 2 | 3 | 4>>(new Map());
+  const [showClasses, setShowClasses] = useState(true);
   const invRef = useRef<L.GeoJSON | null>(null);
+  const cls = showClasses ? classOf : null;
 
   useEffect(() => {
     api.mapMeta().then(setMeta).catch(() => {});
@@ -80,6 +84,10 @@ export default function MapView() {
     api.faultsGeojson().then(setFaults).catch(() => {});
     api.stationsGeojson().then(setStations).catch(() => {});
     api.newmarkSim().then(setSim).catch(() => {});
+    api
+      .polygonClasses()
+      .then((d) => setClassOf(new Map(d.rows.map((r) => [String(r.polygon_id), r.trigger_class]))))
+      .catch(() => {});
   }, []);
 
   const simIndex = useMemo(() => {
@@ -111,9 +119,9 @@ export default function MapView() {
     layer.eachLayer((l) => {
       const f = (l as L.Polygon).feature as GeoJSON.Feature | undefined;
       const id = String((f?.properties as { id?: string })?.id ?? "");
-      (l as L.Path).setStyle(polyStyle(sim, simIndex, frame, id));
+      (l as L.Path).setStyle(polyStyle(sim, simIndex, frame, id, cls));
     });
-  }, [frame, sim, simIndex]);
+  }, [frame, sim, simIndex, cls]);
 
   useEffect(() => {
     setExtraMeta(null);
@@ -197,12 +205,19 @@ export default function MapView() {
                     <GeoJSON
                       ref={invRef}
                       data={inventory}
-                      style={(f) => polyStyle(sim, simIndex, frame, String((f?.properties as { id?: string })?.id ?? ""))}
+                      style={(f) => polyStyle(sim, simIndex, frame, String((f?.properties as { id?: string })?.id ?? ""), cls)}
                       onEachFeature={(f, layer) => {
                         const p = f.properties as { id?: string; area_m2?: number; dn_th_cm?: number | null };
+                        // içerik hover anında okunur → sınıflar sonradan yüklense de doğru
                         layer.bindTooltip(
-                          `Heyelan ${p.id ?? ""} · ${Math.round(p.area_m2 ?? 0).toLocaleString("tr-TR")} m²` +
-                            (p.dn_th_cm != null ? ` · Dₙ ${p.dn_th_cm.toFixed(1)} cm` : ""),
+                          () => {
+                            const c = classOf.get(String(p.id ?? ""));
+                            return (
+                              `Heyelan ${p.id ?? ""} · ${Math.round(p.area_m2 ?? 0).toLocaleString("tr-TR")} m²` +
+                              (p.dn_th_cm != null ? ` · Dₙ ${p.dn_th_cm.toFixed(1)} cm` : "") +
+                              (c ? ` · ${TRIGGER_CLASSES[c].label}` : "")
+                            );
+                          },
                           { sticky: true },
                         );
                       }}
@@ -383,6 +398,27 @@ export default function MapView() {
               istasyonları, litoloji ve yağış katmanlarını açıp kapatabilirsiniz.
             </p>
           </Card>
+
+          {classOf.size > 0 && (
+            <Card>
+              <CardTitle hint="PGA ↔ kritik ivme Kᵧ ve Newmark Dₙ (scripts/25)">Deprem Tetikleme Sınıfı</CardTitle>
+              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                <input type="checkbox" checked={showClasses} onChange={(e) => setShowClasses(e.target.checked)} />
+                Poligonları sınıfa göre renklendir
+              </label>
+              <ul className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                {CLASS_IDS.map((k) => (
+                  <li key={k} className="flex items-center gap-2">
+                    <span className="inline-block h-3 w-3 rounded-sm" style={{ background: TRIGGER_CLASSES[k].color }} />
+                    {TRIGGER_CLASSES[k].label} <span className="text-slate-400">({TRIGGER_CLASSES[k].rule})</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
+                Simülasyon oynatılırken renkler anlık Dₙ'yi gösterir. Ayrıntılar <a href="/classes" className="underline">Sınıflandırma</a> sayfasında.
+              </p>
+            </Card>
+          )}
 
           {sim && (
             <Card>
@@ -605,8 +641,19 @@ export default function MapView() {
 
 const SIM_COLORS = ["#a3a29c", "#eda100", "#e34948"];
 
-function polyStyle(sim: NewmarkSim | null, idx: Map<string, number>, frame: number, id: string): L.PathOptions {
+function polyStyle(
+  sim: NewmarkSim | null,
+  idx: Map<string, number>,
+  frame: number,
+  id: string,
+  classOf: Map<string, 1 | 2 | 3 | 4> | null,
+): L.PathOptions {
   if (!sim || frame < 0) {
+    const k = classOf?.get(id);
+    if (k) {
+      const c = TRIGGER_CLASSES[k].color;
+      return { color: c, weight: k === 1 ? 2 : 1, fillColor: c, fillOpacity: 0.6 };
+    }
     return { color: "#7f1d1d", weight: 1, fillColor: "#ef4444", fillOpacity: 0.35 };
   }
   const i = idx.get(id);

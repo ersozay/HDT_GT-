@@ -1,0 +1,149 @@
+{
+  "software": {
+    "kratos": "KratosMultiphysics GeoMechanicsApplication 10.4.4",
+    "lem": "pyslope 1.4.0 (Bishop simplified)",
+    "mesher": "gmsh 4.15.2"
+  },
+  "griffiths_lane": {
+    "own": 1.35107421875,
+    "kratos": 1.30346,
+    "bishop": 1.4236294193880095,
+    "literature": 1.38,
+    "kratos_mesh_study": [
+      {
+        "h_m": 2.0,
+        "elements": 145,
+        "fs": 1.33612
+      },
+      {
+        "h_m": 1.0,
+        "elements": 545,
+        "fs": 1.30346
+      }
+    ]
+  },
+  "pilots_idealized": [
+    {
+      "slope_id": 1327,
+      "lithology": "Yamaç molozu / kolüvyon",
+      "theta_deg": 28.0,
+      "own": 1.187,
+      "kratos": 1.15108,
+      "bishop": 1.1752347066180333,
+      "infinite": 1.175,
+      "ky_own": 0.08,
+      "ky_kratos": 0.05762962962962957,
+      "ky_infinite": 0.082,
+      "kratos_kh": [
+        0.0,
+        0.04,
+        0.068
+      ],
+      "kratos_fs_kh": [
+        1.15108,
+        1.0,
+        1.0
+      ],
+      "own_fs_vs_kh": [
+        {
+          "kh": 0.0,
+          "fs": 1.192
+        },
+        {
+          "kh": 0.021,
+          "fs": 1.141
+        },
+        {
+          "kh": 0.043,
+          "fs": 1.09
+        },
+        {
+          "kh": 0.064,
+          "fs": 1.039
+        },
+        {
+          "kh": 0.085,
+          "fs": 0.988
+        },
+        {
+          "kh": 0.107,
+          "fs": 0.937
+        },
+        {
+          "kh": 0.128,
+          "fs": 0.903
+        }
+      ]
+    },
+    {
+      "slope_id": 1353,
+      "lithology": "Marn",
+      "theta_deg": 22.0,
+      "own": 1.912,
+      "kratos": 1.18081,
+      "bishop": 1.9617792706742692,
+      "infinite": 1.6,
+      "ky_own": 0.279,
+      "ky_kratos": 0.20097877984084822,
+      "ky_infinite": 0.225,
+      "kratos_kh": [
+        0.0,
+        0.14,
+        0.237
+      ],
+      "kratos_fs_kh": [
+        1.18081,
+        1.0,
+        1.0
+      ],
+      "own_fs_vs_kh": [
+        {
+          "kh": 0.0,
+          "fs": 1.906
+        },
+        {
+          "kh": 0.074,
+          "fs": 1.567
+        },
+        {
+          "kh": 0.149,
+          "fs": 1.312
+        },
+        {
+          "kh": 0.223,
+          "fs": 1.114
+        },
+        {
+          "kh": 0.298,
+          "fs": 0.3
+        },
+        {
+          "kh": 0.372,
+          "fs": 0.3
+        },
+        {
+          "kh": 0.447,
+          "fs": 0.718
+        }
+      ]
+    }
+  ],
+  "pilots_dem_profile": [
+    {
+      "slope_id": 1327,
+      "kratos": 1.0,
+      "relief_m": 469.9,
+      "mean_slope_in_slide_deg": 27.7,
+      "elements": 692,
+      "note": null
+    },
+    {
+      "slope_id": 1353,
+      "kratos": 1.0,
+      "relief_m": 605.0,
+      "mean_slope_in_slide_deg": 25.1,
+      "elements": 619,
+      "note": null
+    }
+  ]
+}
