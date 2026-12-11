@@ -6,7 +6,8 @@ Referanslar
 - Jibson, R.W. (2007). Regression models for estimating coseismic landslide
   displacement. Engineering Geology 91(2–4), 209–218.
     · Denklem 6  — yalnız Ky/amax oranı (jibson2007).
-    · Denklem 9  — Arias Yoğunluğu (Ia) + Ky tabanlı (jibson2007_ia).
+    · Denklem 9  — Arias Yoğunluğu (Ia) + Ky tabanlı (NewmarkDisplacementIa).
+    · Denklem 10 — Arias Yoğunluğu (Ia) + Ky/amax tabanlı (pga_g verilirse).
 - Ambraseys, N.N. & Menu, J.M. (1988). Earthquake-induced ground displacements.
   Earthquake Engineering & Structural Dynamics 16(7), 985–1006.
     · Oran (Ky/amax) tabanlı ampirik regresyon (ambraseys1988).
@@ -81,11 +82,19 @@ def NewmarkDisplacement(
 def NewmarkDisplacementIa(
     ky: float | np.ndarray,
     ia_ms: float | np.ndarray,
+    pga_g: float | np.ndarray | None = None,
 ) -> float | np.ndarray:
     """
-    Arias Yoğunluğu (Ia) tabanlı kalıcı yer değiştirme — Jibson (2007) Denklem 9.
+    Arias Yoğunluğu (Ia) tabanlı kalıcı yer değiştirme — Jibson (2007).
 
-        log10(Dn) = 0.561·log10(Ia) − 3.833·log10(Ky) − 1.474
+    pga_g verilmezse Denklem 9 (Ia + Ky):
+        log10(Dn) = 2.401·log10(Ia) − 3.481·log10(Ky) − 3.230      (σ = 0.656)
+    pga_g verilirse Denklem 10 (Ia + Ky/amax):
+        log10(Dn) = 0.561·log10(Ia) − 3.833·log10(Ky/amax) − 1.474 (σ = 0.616)
+
+    DÜZELTME: önceki sürüm Denklem 10'un katsayılarını (0.561, −3.833, −1.474)
+    oran yerine doğrudan Ky ile kullanıyordu; bu, Dn'yi ~2 mertebe şişiriyordu
+    (Ky = 0.1 g, Ia = 1 m/s → 229 cm; doğrusu Denk. 9 ile ≈ 1.8 cm).
 
     Burada Dn cm, Ia birimi m/s, Ky birimi g'dir. Arias Yoğunluğu, deprem
     sarsıntısının toplam enerji içeriğini temsil eder ve zaman-serisi kaydının
@@ -111,7 +120,13 @@ def NewmarkDisplacementIa(
     ky_safe = np.clip(ky, 1e-3, None)
     ia_safe = np.clip(ia_ms, 1e-6, None)
 
-    log_dn_cm = 0.561 * np.log10(ia_safe) - 3.833 * np.log10(ky_safe) - 1.474
+    if pga_g is None:   # Denklem 9
+        log_dn_cm = 2.401 * np.log10(ia_safe) - 3.481 * np.log10(ky_safe) - 3.230
+    else:               # Denklem 10
+        amax = np.clip(np.asarray(pga_g, dtype=float), 1e-9, None)
+        r = np.clip(ky_safe / amax, 1e-3, None)
+        log_dn_cm = 0.561 * np.log10(ia_safe) - 3.833 * np.log10(r) - 1.474
+        log_dn_cm = np.where(ky_safe >= amax, -np.inf, log_dn_cm)  # Ky ≥ amax → kayma yok
     dn_cm     = 10.0 ** log_dn_cm
     dn_cm     = np.clip(dn_cm, 0.0, 1000.0)
     return dn_cm / 100.0  # cm → m

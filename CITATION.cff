@@ -3,6 +3,9 @@ message: "Bu yazılımı kullanırsanız lütfen aşağıdaki şekilde atıf yap
 title: "Heyelan Dijital İkizi: 6 Şubat 2023 Kahramanmaraş depremleri için fizik kısıtlı hibrit heyelan modeli (FEM + Newmark + PINN)"
 authors:
   - family-names: "Ersöz"
+    given-names: "Aykut"
+    affiliation: "Gebze Teknik Üniversitesi"
+  - family-names: "Ersöz"
     given-names: "Zeynep"
     affiliation: "Trakya Üniversitesi"
 version: "3.1"

@@ -63,8 +63,13 @@ def DynamicFS(
     """
     Sismik kuvvet dahil dinamik güvenlik faktörü.
 
-    FS_din = [c + (γz·cos²θ – u)·tanφ] / [γz·sinθ·cosθ + kh·γz·cos²θ]
+    FS_din = [c' + (γz·cos²θ − kh·γz·sinθ·cosθ − u)·tanφ'] / [γz·sinθ·cosθ + kh·γz·cos²θ]
     kh = PGA / g  (g = 9.81 m/s², burada normalize g=1 kullanılır)
+
+    Yatay sismik kuvvet kh·W, kayma yüzeyine dik bileşeniyle (kh·W·sinθ) normal
+    gerilmeyi de AZALTIR. DÜZELTME: önceki sürüm bu terimi atlıyordu ve FS_din'i
+    olduğundan büyük veriyordu (ör. c'=10, φ'=30°, γ=19, z=5, θ=30°, kh=0.3:
+    0.818 yerine doğrusu 0.704). Bkz. Kramer (1996) §10.6; Jibson (2011).
 
     Parametreler
     -----------
@@ -76,11 +81,11 @@ def DynamicFS(
     FS_din : float veya ndarray
     """
     phi = np.deg2rad(phi_prime_deg)
-    theta = np.deg2rad(theta_deg)
+    theta = np.deg2rad(np.maximum(theta_deg, MIN_SLOPE_DEG))
     kh = pga_g  # normalize: PGA/g
 
-    normal_stress = gamma * z * np.cos(theta) ** 2
-    shear_resist = c_prime + (normal_stress - u) * np.tan(phi)
+    normal_stress = gamma * z * (np.cos(theta) ** 2 - kh * np.sin(theta) * np.cos(theta))
+    shear_resist = c_prime + np.maximum(normal_stress - u, 0.0) * np.tan(phi)
 
     static_drive = gamma * z * np.sin(theta) * np.cos(theta)
     seismic_drive = kh * gamma * z * np.cos(theta) ** 2
