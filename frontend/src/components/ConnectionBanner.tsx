@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useLang } from "../i18n";
 
 /** Backend erişilemezse üstte uyarı şeridi gösterir. */
 export default function ConnectionBanner() {
+  const { t } = useLang();
   const [down, setDown] = useState(false);
 
   useEffect(() => {
@@ -25,8 +27,7 @@ export default function ConnectionBanner() {
   if (!down) return null;
   return (
     <div className="bg-amber-500 px-4 py-2 text-center text-sm font-medium text-amber-950">
-      ⚠ Yapay zekâ servisine (backend :8000) ulaşılamıyor. Sunucunun çalıştığından
-      emin olun — <code className="rounded bg-amber-600/30 px-1">./run_app.sh</code>
+      ⚠ {t("Yapay zekâ servisine (backend) ulaşılamıyor. Sunucunun çalıştığından emin olun", "Cannot reach the AI service (backend). Make sure the server is running")} — <code className="rounded bg-amber-600/30 px-1">./run_app.sh</code>
     </div>
   );
 }

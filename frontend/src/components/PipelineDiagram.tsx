@@ -4,6 +4,7 @@
  * renkler currentColor + Tailwind sınıflarıyla değil, tema-nötr paletle verilir;
  * metinler CSS değişkeni yerine doğrudan okunur tonlarda.
  */
+import { useLang } from "../i18n";
 
 interface NodeDef {
   id: string;
@@ -18,6 +19,19 @@ interface NodeDef {
 }
 
 // Üç sütunlu akış: Rasterlar → Öznitelik/Fizik → Model/Çıktı
+// İngilizce başlık / alt yazı (id → [title, sub])
+const NODE_EN: Record<string, [string, string]> = {
+  dem: ["DEM (GLO-90)", "slope · aspect · elevation"],
+  pga: ["PGA raster", "USGS ShakeMap envelope"],
+  litho: ["Lithology raster", "c′, φ′, γ (class table)"],
+  rain: ["Rainfall (CHIRPS)", "visual only, not a model input"],
+  fs: ["Mohr–Coulomb", "StaticFS → kᵧ"],
+  newmark: ["Newmark rigid block", "Jibson · Ambraseys → Dₙ"],
+  pinn: ["PINN (37→…→1)", "Focal + physics-path constraint"],
+  crit: ["Critical PGA", "P≥τ  ·  Dₙ=10 cm"],
+  map: ["Susceptibility map", "GeoTIFF + web overlay"],
+};
+
 const NODES: NodeDef[] = [
   // Sütun 1 — CBS raster girdileri
   { id: "dem", x: 20, y: 20, w: 150, h: 46, title: "DEM (GLO-90)", sub: "eğim · bakı · yükseklik", fill: "#ecfdf5", stroke: "#10b981" },
@@ -71,13 +85,15 @@ function edgePath(a: NodeDef, b: NodeDef): string {
 }
 
 export default function PipelineDiagram() {
+  const { lang, t } = useLang();
+  const en = lang === "en";
   return (
     <div className="overflow-x-auto">
       <svg
         viewBox="0 0 630 290"
         className="h-auto w-full min-w-[560px] text-slate-700 dark:text-slate-200"
         role="img"
-        aria-label="CBS tabanlı Newmark–PINN entegrasyon akış şeması"
+        aria-label={t("CBS tabanlı Newmark–PINN entegrasyon akış şeması", "GIS-based Newmark–PINN integration flowchart")}
       >
         <defs>
           <marker
@@ -95,13 +111,13 @@ export default function PipelineDiagram() {
 
         {/* Sütun başlıkları */}
         <text x="95" y="12" textAnchor="middle" className="fill-slate-400" fontSize="10" fontWeight="600">
-          CBS RASTER GİRDİLERİ
+          {t("CBS RASTER GİRDİLERİ", "GIS RASTER INPUTS")}
         </text>
         <text x="310" y="42" textAnchor="middle" className="fill-slate-400" fontSize="10" fontWeight="600">
-          FİZİK ÇEKİRDEĞİ
+          {t("FİZİK ÇEKİRDEĞİ", "PHYSICS CORE")}
         </text>
         <text x="530" y="42" textAnchor="middle" className="fill-slate-400" fontSize="10" fontWeight="600">
-          MODEL &amp; ÇIKTI
+          {t("MODEL & ÇIKTI", "MODEL & OUTPUT")}
         </text>
 
         {/* Kenarlar */}
@@ -139,7 +155,7 @@ export default function PipelineDiagram() {
               fontWeight="700"
               fill="#0f172a"
             >
-              {n.title}
+              {en ? NODE_EN[n.id][0] : n.title}
             </text>
             {n.sub && (
               <text
@@ -149,16 +165,14 @@ export default function PipelineDiagram() {
                 fontSize="9"
                 fill="#475569"
               >
-                {n.sub}
+                {en ? NODE_EN[n.id][1] : n.sub}
               </text>
             )}
           </g>
         ))}
       </svg>
       <p className="mt-2 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        Kesikli ok: yağış katmanı yalnız görsel bağlamdır; PINN'e girdi değildir.
-        Rasterlar CBS'de örneklenir → fizik (kᵧ, Dₙ) hesaplanır → PINN olasılığı ve
-        kritik PGA üretir → harita olarak sunulur.
+        {t("Kesikli ok: yağış katmanı yalnız görsel bağlamdır; PINN'e girdi değildir. Rasterlar CBS'de örneklenir → fizik (kᵧ, Dₙ) hesaplanır → PINN olasılığı ve kritik PGA üretir → harita olarak sunulur.", "Dashed arrow: the rainfall layer is visual context only; it is not a PINN input. Rasters are sampled in GIS → physics (kᵧ, Dₙ) is computed → the PINN yields probability and critical PGA → shown as a map.")}
       </p>
     </div>
   );

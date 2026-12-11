@@ -12,6 +12,7 @@ import { Card, CardTitle } from "../components/Card";
 import Gauge from "../components/Gauge";
 import RiskBadge from "../components/RiskBadge";
 import Spinner from "../components/Spinner";
+import { useLang, lithoName } from "../i18n";
 
 function Slider({
   label,
@@ -55,6 +56,7 @@ function Slider({
 }
 
 export default function Predictor() {
+  const { lang, t } = useLang();
   const [litho, setLitho] = useState<Lithology[]>([]);
   const [input, setInput] = useState<PointInput>({
     slope: 35,
@@ -84,7 +86,7 @@ export default function Predictor() {
 
   const applyLatLon = (r: LatLonResult, label: string) => {
     if (!r.in_bounds) {
-      setAutoNote(`${label}: çalışma alanı dışında — öznitelik alınamadı.`);
+      setAutoNote(t(`${label}: çalışma alanı dışında — öznitelik alınamadı.`, `${label}: outside the study area — no attributes available.`));
       return;
     }
     setInput({
@@ -97,7 +99,7 @@ export default function Predictor() {
     });
     setCoord({ lat: r.lat, lon: r.lon });
     setAutoNote(
-      `${label} → ${r.lat.toFixed(3)}, ${r.lon.toFixed(3)} · ${r.litho_name}`,
+      `${label} → ${r.lat.toFixed(3)}, ${r.lon.toFixed(3)} · ${lithoName(r.litho_name, lang)}`,
     );
   };
 
@@ -107,8 +109,8 @@ export default function Predictor() {
     setAutoNote(null);
     api
       .inventoryPoint(id)
-      .then((r) => applyLatLon(r, `Envanter ID ${id}`))
-      .catch(() => setAutoNote(`Envanter ID ${id} bulunamadı.`))
+      .then((r) => applyLatLon(r, t(`Envanter ID ${id}`, `Inventory ID ${id}`)))
+      .catch(() => setAutoNote(t(`Envanter ID ${id} bulunamadı.`, `Inventory ID ${id} not found.`)))
       .finally(() => setAutoLoading(false));
   };
 
@@ -116,15 +118,15 @@ export default function Predictor() {
     const la = Number(lat);
     const lo = Number(lon);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) {
-      setAutoNote("Geçerli lat/lon girin.");
+      setAutoNote(t("Geçerli lat/lon girin.", "Enter a valid lat/lon."));
       return;
     }
     setAutoLoading(true);
     setAutoNote(null);
     api
       .mapPoint(la, lo)
-      .then((r) => applyLatLon(r, "Koordinat"))
-      .catch(() => setAutoNote("Koordinat için veri alınamadı."))
+      .then((r) => applyLatLon(r, t("Koordinat", "Coordinate")))
+      .catch(() => setAutoNote(t("Koordinat için veri alınamadı.", "No data for this coordinate.")))
       .finally(() => setAutoLoading(false));
   };
 
@@ -132,48 +134,53 @@ export default function Predictor() {
   useEffect(() => {
     setLoading(true);
     setErr(null);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api
         .predictPoint(input)
         .then(setResult)
         .catch((e) => setErr(String(e)))
         .finally(() => setLoading(false));
     }, 250);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [input]);
 
   const set = (k: keyof PointInput, v: number) =>
     setInput((s) => ({ ...s, [k]: v }));
 
   const presets = [
-    { name: "Pilot 1327 · Yamaç molozu", slope: 28, elevation: 1100, aspect: 200, litho_id: 11, pga: 0.6 },
-    { name: "Pilot 1353 · Marn", slope: 22, elevation: 1000, aspect: 160, litho_id: 7, pga: 0.6 },
-    { name: "Düşük risk · Alüvyon düzlük", slope: 4, elevation: 500, aspect: 90, litho_id: 1, pga: 0.3 },
+    { name: t("Pilot 1327 · Yamaç molozu", "Pilot 1327 · Slope debris"), slope: 28, elevation: 1100, aspect: 200, litho_id: 11, pga: 0.6 },
+    { name: t("Pilot 1353 · Marn", "Pilot 1353 · Marl"), slope: 22, elevation: 1000, aspect: 160, litho_id: 7, pga: 0.6 },
+    { name: t("Düşük risk · Alüvyon düzlük", "Low risk · Alluvial plain"), slope: 4, elevation: 500, aspect: 90, litho_id: 1, pga: 0.3 },
   ];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Nokta Tahmini
+          {t("Nokta Tahmini", "Point Prediction")}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Yamaç parametrelerini değiştirin; model anlık olarak heyelan olasılığını,
-          kritik ivmeyi (K<sub>y</sub>) ve Newmark yer değiştirmesini (D<sub>n</sub>)
-          hesaplar.
+          {lang === "en" ? (
+            <>Change the slope parameters; the model instantly computes landslide probability,
+            critical acceleration (K<sub>y</sub>) and Newmark displacement (D<sub>n</sub>).</>
+          ) : (
+            <>Yamaç parametrelerini değiştirin; model anlık olarak heyelan olasılığını,
+            kritik ivmeyi (K<sub>y</sub>) ve Newmark yer değiştirmesini (D<sub>n</sub>)
+            hesaplar.</>
+          )}
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Girdi paneli */}
         <Card>
-          <CardTitle hint="Envanter ID · koordinat · manuel">Girdiler</CardTitle>
+          <CardTitle hint={t("Envanter ID · koordinat · manuel", "Inventory ID · coordinate · manual")}>{t("Girdiler", "Inputs")}</CardTitle>
 
           {/* Otomatik doldurma: envanter ID ara / koordinat gir (istek 11) */}
           <div className="mb-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Envanter ID ile seç ({inv.length} kayıt)
+                {t(`Envanter ID ile seç (${inv.length} kayıt)`, `Select by inventory ID (${inv.length} records)`)}
               </label>
               <div className="flex gap-2">
                 <input
@@ -181,7 +188,7 @@ export default function Predictor() {
                   value={invId}
                   onChange={(e) => setInvId(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && loadInventory(invId)}
-                  placeholder="örn. 1353"
+                  placeholder={t("örn. 1353", "e.g. 1353")}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 />
                 <datalist id="inv-list">
@@ -193,38 +200,38 @@ export default function Predictor() {
                   onClick={() => loadInventory(invId)}
                   className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-500"
                 >
-                  Getir
+                  {t("Getir", "Fetch")}
                 </button>
               </div>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Koordinat gir (lat / lon)
+                {t("Koordinat gir (lat / lon)", "Enter coordinate (lat / lon)")}
               </label>
               <div className="flex gap-2">
                 <input
                   value={lat}
                   onChange={(e) => setLat(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && loadCoord()}
-                  placeholder="enlem"
+                  placeholder={t("enlem", "latitude")}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 />
                 <input
                   value={lon}
                   onChange={(e) => setLon(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && loadCoord()}
-                  placeholder="boylam"
+                  placeholder={t("boylam", "longitude")}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 />
                 <button
                   onClick={loadCoord}
                   className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-500"
                 >
-                  Getir
+                  {t("Getir", "Fetch")}
                 </button>
               </div>
             </div>
-            {autoLoading && <Spinner label="Öznitelikler alınıyor…" />}
+            {autoLoading && <Spinner label={t("Öznitelikler alınıyor…", "Fetching attributes…")} />}
             {autoNote && (
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                 {autoNote}
@@ -233,7 +240,7 @@ export default function Predictor() {
           </div>
 
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Hazır senaryolar
+            {t("Hazır senaryolar", "Preset scenarios")}
           </div>
           <div className="mb-5 flex flex-wrap gap-2">
             {presets.map((p) => (
@@ -241,17 +248,17 @@ export default function Predictor() {
                 key={p.name}
                 onClick={() => setInput({ slope: p.slope, elevation: p.elevation, aspect: p.aspect, litho_id: p.litho_id, pga: p.pga, saturation: input.saturation ?? 0 })}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:text-brand-300"
-                title="Tez pilot noktası — hazır senaryo"
+                title={t("Tez pilot noktası — hazır senaryo", "Thesis pilot site — preset scenario")}
               >
                 {p.name}
               </button>
             ))}
           </div>
           <div className="space-y-5">
-            <Slider label="Eğim" value={input.slope} min={0} max={70} step={1} unit="°" onChange={(v) => set("slope", v)} />
-            <Slider label="Yükseklik" value={input.elevation} min={0} max={3000} step={50} unit="m" onChange={(v) => set("elevation", v)} />
-            <Slider label="Bakı" value={input.aspect} min={0} max={359} step={1} unit="°" onChange={(v) => set("aspect", v)} />
-            <Slider label="PGA (yer ivmesi)" value={input.pga} min={0.05} max={1.5} step={0.05} unit="g" onChange={(v) => set("pga", v)} />
+            <Slider label={t("Eğim", "Slope")} value={input.slope} min={0} max={70} step={1} unit="°" onChange={(v) => set("slope", v)} />
+            <Slider label={t("Yükseklik", "Elevation")} value={input.elevation} min={0} max={3000} step={50} unit="m" onChange={(v) => set("elevation", v)} />
+            <Slider label={t("Bakı", "Aspect")} value={input.aspect} min={0} max={359} step={1} unit="°" onChange={(v) => set("aspect", v)} />
+            <Slider label={t("PGA (yer ivmesi)", "PGA (ground acceleration)")} value={input.pga} min={0.05} max={1.5} step={0.05} unit="g" onChange={(v) => set("pga", v)} />
             <SaturationControl
               value={input.saturation ?? 0}
               onChange={(v) => set("saturation", v)}
@@ -260,7 +267,7 @@ export default function Predictor() {
             />
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300">
-                Litoloji (jeolojik birim)
+                {t("Litoloji (jeolojik birim)", "Lithology (geological unit)")}
               </label>
               <select
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
@@ -269,7 +276,7 @@ export default function Predictor() {
               >
                 {litho.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.id} — {l.description}
+                    {l.id} — {lithoName(l.description, lang)}
                   </option>
                 ))}
               </select>
@@ -280,13 +287,13 @@ export default function Predictor() {
         {/* Sonuç paneli */}
         <Card>
           <div className="flex items-center justify-between">
-            <CardTitle hint="Model çıktısı">Sonuç</CardTitle>
-            {loading && <Spinner label="Hesaplanıyor…" />}
+            <CardTitle hint={t("Model çıktısı", "Model output")}>{t("Sonuç", "Result")}</CardTitle>
+            {loading && <Spinner label={t("Hesaplanıyor…", "Computing…")} />}
           </div>
 
           {err ? (
             <div className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-900/30 dark:text-rose-200">
-              Hata: {err}
+              {t("Hata", "Error")}: {err}
             </div>
           ) : result ? (
             <div className="space-y-5">
@@ -297,7 +304,7 @@ export default function Predictor() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
                   <div className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
-                    Kritik ivme K<sub>y</sub>
+                    {t("Kritik ivme", "Critical acceleration")} K<sub>y</sub>
                   </div>
                   <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                     {result.ky.toFixed(3)}
@@ -316,8 +323,7 @@ export default function Predictor() {
               </div>
               {result.static_marginal && (
                 <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
-                  ⚠ Statik güvenlik zaten sınırda — bu yamaç deprem olmadan da
-                  marjinal kararlıdır.
+                  ⚠ {t("Statik güvenlik zaten sınırda — bu yamaç deprem olmadan da marjinal kararlıdır.", "Static safety is already marginal — this slope is barely stable even without an earthquake.")}
                 </p>
               )}
             </div>

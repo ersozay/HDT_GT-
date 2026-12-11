@@ -5,7 +5,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { api, PolygonClassRow, LatLonResult, MapLayerMeta, MapMeta } from "../api/client";
 import Spinner from "../components/Spinner";
-import { TRIGGER_CLASSES, CLASS_IDS } from "../triggerClasses";
+import { CLASS_IDS, triggerClasses } from "../triggerClasses";
+import { useLang, numLocale, lithoName, Lang } from "../i18n";
 import { dnJibson, triggerClass, pgaJoynerBoore, distanceKm, radiusForPga } from "../twinPhysics";
 
 type Cls = 1 | 2 | 3 | 4;
@@ -14,21 +15,22 @@ type Sel = { kind: "inv"; id: number } | { kind: "pt"; lat: number; lon: number 
 
 const KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined;
 const STYLES = [
-  { id: "outdoor-v2", label: "Arazi" },
-  { id: "hybrid", label: "Uydu" },
-  { id: "topo-v2", label: "Topo" },
-  { id: "dataviz-dark", label: "Koyu" },
+  { id: "outdoor-v2", label: "Arazi", en: "Terrain" },
+  { id: "hybrid", label: "Uydu", en: "Satellite" },
+  { id: "topo-v2", label: "Topo", en: "Topo" },
+  { id: "dataviz-dark", label: "Koyu", en: "Dark" },
 ];
 // USGS ShakeMap episantrları
 const EPICENTERS = [
-  { name: "Pazarcık Mw 7,8", lon: 37.0143, lat: 37.2256 },
-  { name: "Elbistan Mw 7,5", lon: 37.1962, lat: 38.0106 },
+  { name: "Pazarcık Mw 7.8", lon: 37.0143, lat: 37.2256 },
+  { name: "Elbistan Mw 7.5", lon: 37.1962, lat: 38.0106 },
 ];
-const PGA_BINS = ["<0,2 g", "0,2–0,4 g", "0,4–0,6 g", "≥0,6 g"];
+const PGA_BINS = ["<0.2 g", "0.2–0.4 g", "0.4–0.6 g", "≥0.6 g"];
 const pgaBin = (g: number) => (g < 0.2 ? 0 : g < 0.4 ? 1 : g < 0.6 ? 2 : 3);
 const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
+let LOC = "tr-TR"; // TwinMap her render'da dile göre ayarlar
 const fmt = (v: number | null | undefined, d = 2) =>
-  v == null || !Number.isFinite(v) ? (v === Infinity ? "∞" : "–") : v.toLocaleString("tr-TR", { maximumFractionDigits: d });
+  v == null || !Number.isFinite(v) ? (v === Infinity ? "∞" : "–") : v.toLocaleString(LOC, { maximumFractionDigits: d });
 
 // MapTiler anahtarı yoksa OSM raster altlığı
 const styleFor = (id: string): string | maplibregl.StyleSpecification =>
@@ -45,15 +47,27 @@ const corners = (b: [[number, number], [number, number]]): [[number, number], [n
   [b[0][1], b[1][0]], [b[1][1], b[1][0]], [b[1][1], b[0][0]], [b[0][1], b[0][0]],
 ];
 
-function explain(cls: Cls, pga: number, ky: number, dn: number) {
-  if (cls === 4) return `Sarsıntı (${fmt(pga)} g), yamacın dayanabildiği kritik ivmenin (Kᵧ = ${fmt(ky)} g) belirgin altında. Deprem tek başına kaydırmaz; su, litoloji ya da önceki hasar gibi başka etkenler gerekir.`;
-  if (cls === 3) return `Sarsıntı (${fmt(pga)} g) kritik ivmeye (Kᵧ = ${fmt(ky)} g) çok yakın. Biraz su ya da zayıf zemin kaymayı başlatmaya yeter.`;
-  if (ky <= 0.02) return `Yamaç deprem olmadan da sınırda (Kᵧ ≈ ${fmt(ky)} g, statik güvenlik ≈ 1). En küçük sarsıntı (${fmt(pga)} g) bile kaydırır; Dₙ fiziksel üst sınıra (${fmt(dn, 0)} cm) ulaşıyor.`;
+function explain(cls: Cls, pga: number, ky: number, dn: number, lang: Lang) {
+  const P = fmt(pga), K = fmt(ky);
+  if (lang === "en") {
+    if (cls === 4) return `Shaking (${P} g) is well below the critical acceleration the slope can withstand (Kᵧ = ${K} g). The earthquake alone will not move it; other factors such as water, lithology or prior damage are needed.`;
+    if (cls === 3) return `Shaking (${P} g) is very close to the critical acceleration (Kᵧ = ${K} g). A little water or weak ground is enough to start sliding.`;
+    if (ky <= 0.02) return `The slope is marginal even without an earthquake (Kᵧ ≈ ${K} g, static safety ≈ 1). Even the smallest shaking (${P} g) moves it; Dₙ reaches the physical upper bound (${fmt(dn, 0)} cm).`;
+    const tail = cls === 1 ? "This is above the 10 cm landslide threshold." : "Sliding stays below the 10 cm threshold; a movement worth monitoring.";
+    return `Shaking (${P} g) exceeds the critical acceleration (Kᵧ = ${K} g). The slope is expected to slide about ${fmt(dn, 1)} cm. ${tail}`;
+  }
+  if (cls === 4) return `Sarsıntı (${P} g), yamacın dayanabildiği kritik ivmenin (Kᵧ = ${K} g) belirgin altında. Deprem tek başına kaydırmaz; su, litoloji ya da önceki hasar gibi başka etkenler gerekir.`;
+  if (cls === 3) return `Sarsıntı (${P} g) kritik ivmeye (Kᵧ = ${K} g) çok yakın. Biraz su ya da zayıf zemin kaymayı başlatmaya yeter.`;
+  if (ky <= 0.02) return `Yamaç deprem olmadan da sınırda (Kᵧ ≈ ${K} g, statik güvenlik ≈ 1). En küçük sarsıntı (${P} g) bile kaydırır; Dₙ fiziksel üst sınıra (${fmt(dn, 0)} cm) ulaşıyor.`;
   const tail = cls === 1 ? "Bu, 10 cm heyelan eşiğinin üstünde." : "Kayma 10 cm eşiğinin altında, izlenmesi gereken bir hareket.";
-  return `Sarsıntı (${fmt(pga)} g) kritik ivmeyi (Kᵧ = ${fmt(ky)} g) aşıyor. Yamacın yaklaşık ${fmt(dn, 1)} cm kayması bekleniyor. ${tail}`;
+  return `Sarsıntı (${P} g) kritik ivmeyi (Kᵧ = ${K} g) aşıyor. Yamacın yaklaşık ${fmt(dn, 1)} cm kayması bekleniyor. ${tail}`;
 }
 
 export default function TwinMap() {
+  const { lang, t, tb } = useLang();
+  const en = lang === "en";
+  LOC = numLocale(lang);
+  const TRIGGER_CLASSES = triggerClasses(lang);
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [styleVer, setStyleVer] = useState(0);
@@ -262,14 +276,15 @@ export default function TwinMap() {
     const markers: maplibregl.Marker[] = [];
     if (scen === "real") {
       EPICENTERS.forEach((e) => markers.push(new maplibregl.Marker({ element: mk("#dc2626", e.name) }).setLngLat([e.lon, e.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14 }).setText(`${e.name} episantrı`)).addTo(map)));
+        .setPopup(new maplibregl.Popup({ offset: 14 }).setText(en ? `${e.name} epicentre` : `${e.name} episantrı`)).addTo(map)));
     } else if (scen === "custom") {
-      const m = new maplibregl.Marker({ element: mk("#0ea5e9", "Senaryo merkezi (sürükle)"), draggable: true }).setLngLat(epi).addTo(map);
+      const m = new maplibregl.Marker({ element: mk("#0ea5e9", t("Senaryo merkezi (sürükle)", "Scenario epicentre (drag)")), draggable: true }).setLngLat(epi).addTo(map);
       m.on("dragend", () => { const p = m.getLngLat(); setEpi([p.lng, p.lat]); });
       markers.push(m);
     }
     return () => markers.forEach((m) => m.remove());
-  }, [scen, epi]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scen, epi, lang]);
 
   // Seçilen nokta: backend (PINN + DEM + litoloji) → senaryo PGA ile yeniden tahmin
   useEffect(() => {
@@ -278,13 +293,13 @@ export default function TwinMap() {
     setPtBusy(true); setPtErr("");
     (async () => {
       const base = await api.mapPoint(sel.lat, sel.lon);
-      if (!base.in_bounds) throw new Error("Nokta çalışma alanının dışında.");
+      if (!base.in_bounds) throw new Error(t("Nokta çalışma alanının dışında.", "Point is outside the study area."));
       const scenPga = scenarioPga(sel.lon, sel.lat, base.pga);
       const res = scen === "real" ? base : { ...base, ...(await api.predictPoint({
         slope: base.slope, elevation: base.elevation, aspect: base.aspect, litho_id: base.litho_id, pga: scenPga })) };
       if (live) setPt({ ...res, scenPga, cls: triggerClass(res.dn_cm, scenPga, res.ky) });
     })()
-      .catch((e) => live && setPtErr(e instanceof Error ? e.message : "Tahmin alınamadı."))
+      .catch((e) => live && setPtErr(e instanceof Error ? e.message : t("Tahmin alınamadı.", "Prediction failed.")))
       .finally(() => live && setPtBusy(false));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -313,7 +328,7 @@ export default function TwinMap() {
 
   const toggleCls = (k: Cls) => setHidden((h) => { const s = new Set(h); if (s.has(k)) s.delete(k); else s.add(k); return s; });
 
-  if (err) return <div className="card p-5 text-sm text-rose-500">Harita verisi alınamadı. Backend çalışıyor mu ve <code>scripts/25_polygon_classes.py</code> çalıştırıldı mı?</div>;
+  if (err) return <div className="card p-5 text-sm text-rose-500">{t("Harita verisi alınamadı. Backend çalışıyor mu ve", "Could not load map data. Is the backend running and has")} <code>scripts/25_polygon_classes.py</code> {t("çalıştırıldı mı?", "been run?")}</div>;
 
   const n = results.length;
   const eq = counts[1] + counts[2];
@@ -327,34 +342,34 @@ export default function TwinMap() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Dijital İkiz Haritası</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{t("Dijital İkiz Haritası", "Digital Twin Map")}</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Bir deprem seç, 2.596 heyelanın hangisinin kayacağını gör. Haritada herhangi bir noktaya tıkla, o nokta aynı depremle simüle edilsin.
+            {t("Bir deprem seç, 2.596 heyelanın hangisinin kayacağını gör. Haritada herhangi bir noktaya tıkla, o nokta aynı depremle simüle edilsin.", "Pick an earthquake and see which of the 2,596 landslides would slide. Click anywhere on the map to simulate that point with the same earthquake.")}
           </p>
         </div>
-        <Link to="/map/katmanlar" className="text-xs text-brand-600 underline dark:text-brand-300">Katman haritası (litoloji, yağış, animasyon) →</Link>
+        <Link to="/map/katmanlar" className="text-xs text-brand-600 underline dark:text-brand-300">{t("Katman haritası (litoloji, yağış, animasyon) →", "Layer map (lithology, rainfall, animation) →")}</Link>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* Harita */}
         <div className="relative h-[72vh] min-h-[460px] overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
           <div ref={box} className="h-full w-full" />
-          {!rows && <div className="absolute inset-0 grid place-items-center bg-slate-950/40"><Spinner label="Envanter yükleniyor…" /></div>}
+          {!rows && <div className="absolute inset-0 grid place-items-center bg-slate-950/40"><Spinner label={t("Envanter yükleniyor…", "Loading inventory…")} /></div>}
           <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-2">
             {KEY && (
               <div className={`${chip} gap-0.5 p-1`}>
                 {STYLES.map((s) => (
-                  <button key={s.id} onClick={() => setStyleId(s.id)} className={`rounded-md px-2 py-1 ${styleId === s.id ? "bg-brand-600 text-white" : ""}`}>{s.label}</button>
+                  <button key={s.id} onClick={() => setStyleId(s.id)} className={`rounded-md px-2 py-1 ${styleId === s.id ? "bg-brand-600 text-white" : ""}`}>{en ? s.en : s.label}</button>
                 ))}
               </div>
             )}
-            {KEY && <label className={chip}><input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} />3B arazi</label>}
+            {KEY && <label className={chip}><input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} />{t("3B arazi", "3D terrain")}</label>}
             <label className={chip}><input type="checkbox" checked={showPga} onChange={(e) => setShowPga(e.target.checked)} />PGA</label>
-            <label className={chip}><input type="checkbox" checked={showSus} onChange={(e) => setShowSus(e.target.checked)} />PINN duyarlılık</label>
-            <label className={chip}><input type="checkbox" checked={showFaults} onChange={(e) => setShowFaults(e.target.checked)} />Fay + 2023 kırığı</label>
+            <label className={chip}><input type="checkbox" checked={showSus} onChange={(e) => setShowSus(e.target.checked)} />{t("PINN duyarlılık", "PINN susceptibility")}</label>
+            <label className={chip}><input type="checkbox" checked={showFaults} onChange={(e) => setShowFaults(e.target.checked)} />{t("Fay + 2023 kırığı", "Faults + 2023 rupture")}</label>
           </div>
           <div className="absolute bottom-8 left-3 z-10 w-[270px] rounded-lg border border-slate-200 bg-white/90 p-3 text-xs text-slate-700 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/85 dark:text-slate-200">
-            <div className="mb-1 font-semibold">Deprem tetikleme sınıfı</div>
+            <div className="mb-1 font-semibold">{t("Deprem tetikleme sınıfı", "Seismic trigger class")}</div>
             {CLASS_IDS.map((k) => (
               <button key={k} onClick={() => toggleCls(k)} className={`flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800 ${hidden.has(k) ? "opacity-35" : ""}`}>
                 <span className="h-3 w-3 flex-none rounded-sm" style={{ background: TRIGGER_CLASSES[k].color }} />
@@ -368,58 +383,63 @@ export default function TwinMap() {
                 <div className="flex justify-between text-[10px] text-slate-400"><span>{fmt(pgaMeta.vmin)}</span><span>{fmt(pgaMeta.vmax)}</span></div>
               </>
             )}
-            {scen === "custom" && <div className="mt-2 text-[11px] text-slate-400">Kesikli halkalar: 0,1 / 0,2 / 0,4 g eş-PGA</div>}
+            {scen === "custom" && <div className="mt-2 text-[11px] text-slate-400">{t("Kesikli halkalar: 0,1 / 0,2 / 0,4 g eş-PGA", "Dashed rings: 0.1 / 0.2 / 0.4 g iso-PGA")}</div>}
           </div>
         </div>
 
         {/* Panel */}
         <div className="space-y-4 lg:max-h-[72vh] lg:overflow-y-auto lg:pr-1">
           <div className="card p-4">
-            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">1 · Deprem senaryosu</h3>
+            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">{t("1 · Deprem senaryosu", "1 · Earthquake scenario")}</h3>
             <div className="flex gap-1 rounded-lg border border-slate-200 p-1 dark:border-slate-700">
-              <button className={seg(scen === "real")} onClick={() => setScen("real")}>6 Şubat (gerçek)</button>
-              <button className={seg(scen === "custom")} onClick={() => setScen("custom")}>Kendi depremim</button>
-              <button className={seg(scen === "fixed")} onClick={() => setScen("fixed")}>Sabit PGA</button>
+              <button className={seg(scen === "real")} onClick={() => setScen("real")}>{t("6 Şubat (gerçek)", "6 Feb (real)")}</button>
+              <button className={seg(scen === "custom")} onClick={() => setScen("custom")}>{t("Kendi depremim", "Custom quake")}</button>
+              <button className={seg(scen === "fixed")} onClick={() => setScen("fixed")}>{t("Sabit PGA", "Fixed PGA")}</button>
             </div>
             {scen === "real" && (
-              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">USGS ShakeMap PGA ve AFAD kayıtlarıyla zaman-tanım Newmark (scripts/13, 25).</p>
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t("USGS ShakeMap PGA ve AFAD kayıtlarıyla zaman-tanım Newmark (scripts/13, 25).", "USGS ShakeMap PGA and time-domain Newmark with AFAD records (scripts/13, 25).")}</p>
             )}
             {scen === "custom" && (
               <div className="mt-3 space-y-2 text-xs text-slate-500 dark:text-slate-400">
-                <label className="block">Büyüklük <b className="text-slate-800 dark:text-white">Mw {mw.toFixed(1)}</b>
+                <label className="block">{t("Büyüklük", "Magnitude")} <b className="text-slate-800 dark:text-white">Mw {mw.toFixed(1)}</b>
                   <input type="range" className="input-range" min={5} max={8} step={0.1} value={mw} onChange={(e) => setMw(+e.target.value)} /></label>
                 <div className="grid grid-cols-2 gap-2">
-                  <label>Enlem<input className={input} type="number" step={0.001} value={epi[1].toFixed(4)} onChange={(e) => +e.target.value && setEpi([epi[0], +e.target.value])} /></label>
-                  <label>Boylam<input className={input} type="number" step={0.001} value={epi[0].toFixed(4)} onChange={(e) => +e.target.value && setEpi([+e.target.value, epi[1]])} /></label>
+                  <label>{t("Enlem", "Latitude")}<input className={input} type="number" step={0.001} value={epi[1].toFixed(4)} onChange={(e) => +e.target.value && setEpi([epi[0], +e.target.value])} /></label>
+                  <label>{t("Boylam", "Longitude")}<input className={input} type="number" step={0.001} value={epi[0].toFixed(4)} onChange={(e) => +e.target.value && setEpi([+e.target.value, epi[1]])} /></label>
                 </div>
                 <button onClick={() => setPickEpi((p) => !p)} className={`btn w-full border ${pickEpi ? "border-amber-500 bg-amber-500 text-black" : "border-brand-600 text-brand-600 dark:text-brand-300"}`}>
-                  {pickEpi ? "Haritaya tıkla…" : "Merkezi haritadan seç"}
+                  {pickEpi ? t("Haritaya tıkla…", "Click the map…") : t("Merkezi haritadan seç", "Pick epicentre on map")}
                 </button>
-                <p>PGA: Joyner &amp; Boore (1981), merkez uzaklığı. Dₙ: Jibson (2007), poligonun Kᵧ'si ile. Merkezi haritada sürükleyebilirsin.</p>
+                <p>{t("PGA: Joyner & Boore (1981), merkez uzaklığı. Dₙ: Jibson (2007), poligonun Kᵧ'si ile. Merkezi haritada sürükleyebilirsin.", "PGA: Joyner & Boore (1981), epicentral distance. Dₙ: Jibson (2007) with each polygon's Kᵧ. You can drag the epicentre on the map.")}</p>
               </div>
             )}
             {scen === "fixed" && (
               <label className="mt-3 block text-xs text-slate-500 dark:text-slate-400">PGA <b className="text-slate-800 dark:text-white">{pgaFixed.toFixed(2)} g</b>
                 <input type="range" className="input-range" min={0.02} max={1.5} step={0.01} value={pgaFixed} onChange={(e) => setPgaFixed(+e.target.value)} />
-                <span>Bütün sahaya aynı ivme: "kaç g'de kayar?"</span></label>
+                <span>{t('Bütün sahaya aynı ivme: "kaç g\'de kayar?"', 'Same acceleration everywhere: "at how many g does it slide?"')}</span></label>
             )}
           </div>
 
           <div className="card p-4">
-            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">2 · Sonuç</h3>
+            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">{t("2 · Sonuç", "2 · Result")}</h3>
             <div className="grid grid-cols-4 gap-1.5">
               {CLASS_IDS.map((k) => (
-                <button key={k} onClick={() => toggleCls(k)} title={`${TRIGGER_CLASSES[k].rule} · haritada gizle/göster`}
+                <button key={k} onClick={() => toggleCls(k)} title={`${TRIGGER_CLASSES[k].rule} · ${t("haritada gizle/göster", "show/hide on map")}`}
                   className={`rounded-lg border border-slate-200 border-t-4 p-2 text-center dark:border-slate-700 ${hidden.has(k) ? "opacity-35" : ""}`} style={{ borderTopColor: TRIGGER_CLASSES[k].color }}>
                   <div className="text-lg font-bold" style={{ color: TRIGGER_CLASSES[k].color }}>{counts[k]}</div>
-                  <div className="text-[10px] text-slate-400">%{pct(counts[k], n)}</div>
+                  <div className="text-[10px] text-slate-400">{en ? `${pct(counts[k], n)}%` : `%${pct(counts[k], n)}`}</div>
                   <div className="text-[10px] leading-tight text-slate-500 dark:text-slate-400">{TRIGGER_CLASSES[k].short}</div>
                 </button>
               ))}
             </div>
             <p className="mt-3 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">
-              Bu senaryoda <b>{eq}</b> heyelan (%{pct(eq, n)}) <b>yalnızca sarsıntıyla kayıyor</b>. <b>{counts[3]}</b> tanesi eşikte.
-              <b> {counts[4]}</b> heyelanda (%{pct(counts[4], n)}) deprem tek başına yetmiyor, diğer parametrelere bakmak gerekiyor.
+              {en ? (
+                <>In this scenario <b>{eq}</b> landslides ({pct(eq, n)}%) <b>slide from shaking alone</b>. <b>{counts[3]}</b> are at the threshold.
+                For <b>{counts[4]}</b> landslides ({pct(counts[4], n)}%) the earthquake alone is not enough; other parameters need to be considered.</>
+              ) : (
+                <>Bu senaryoda <b>{eq}</b> heyelan (%{pct(eq, n)}) <b>yalnızca sarsıntıyla kayıyor</b>. <b>{counts[3]}</b> tanesi eşikte.
+                <b> {counts[4]}</b> heyelanda (%{pct(counts[4], n)}) deprem tek başına yetmiyor, diğer parametrelere bakmak gerekiyor.</>
+              )}
             </p>
             <div className="mt-3 h-40">
               <ResponsiveContainer>
@@ -432,56 +452,56 @@ export default function TwinMap() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <Link to="/classes" className="mt-1 inline-block text-xs text-brand-600 underline dark:text-brand-300">Tüm kırılımlar ve doğrulama (AUC 0,965) →</Link>
+            <Link to="/classes" className="mt-1 inline-block text-xs text-brand-600 underline dark:text-brand-300">{t("Tüm kırılımlar ve doğrulama (AUC 0,965) →", "All breakdowns and validation (AUC 0.965) →")}</Link>
           </div>
 
           <div className="card p-4">
-            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">3 · Nokta simülasyonu</h3>
+            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">{t("3 · Nokta simülasyonu", "3 · Point simulation")}</h3>
             <div className="grid grid-cols-2 gap-2 text-xs text-slate-500">
-              <label>Enlem<input className={input} type="number" step={0.0001} placeholder="37,75" value={qLat} onChange={(e) => setQLat(e.target.value)} /></label>
-              <label>Boylam<input className={input} type="number" step={0.0001} placeholder="37,98" value={qLon} onChange={(e) => setQLon(e.target.value)} /></label>
+              <label>{t("Enlem", "Latitude")}<input className={input} type="number" step={0.0001} placeholder={en ? "37.75" : "37,75"} value={qLat} onChange={(e) => setQLat(e.target.value)} /></label>
+              <label>{t("Boylam", "Longitude")}<input className={input} type="number" step={0.0001} placeholder={en ? "37.98" : "37,98"} value={qLon} onChange={(e) => setQLon(e.target.value)} /></label>
               <button className="btn-primary px-3 py-1.5" onClick={() => {
                 const lat = parseFloat(qLat), lon = parseFloat(qLon);
                 if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
                 mapRef.current?.flyTo({ center: [lon, lat], zoom: Math.max(mapRef.current.getZoom(), 12) });
                 setSel({ kind: "pt", lat, lon });
-              }}>Koordinatı simüle et</button>
+              }}>{t("Koordinatı simüle et", "Simulate coordinate")}</button>
               <div className="flex gap-1">
                 <input className={input} type="number" min={0} placeholder="ID 1327" value={qId} onChange={(e) => setQId(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") goId(); }} />
-                <button className="btn-primary px-3 py-1.5" onClick={goId}>Git</button>
+                <button className="btn-primary px-3 py-1.5" onClick={goId}>{t("Git", "Go")}</button>
               </div>
             </div>
 
             <div className="mt-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
-              {!sel && <span className="text-slate-400">Haritaya tıkla, koordinat ya da envanter ID'si gir.</span>}
-              {sel?.kind === "inv" && !invSel && <span className="text-slate-400">ID {sel.id} envanterde yok (0–2595).</span>}
+              {!sel && <span className="text-slate-400">{t("Haritaya tıkla, koordinat ya da envanter ID'si gir.", "Click the map, or enter a coordinate or inventory ID.")}</span>}
+              {sel?.kind === "inv" && !invSel && <span className="text-slate-400">{t(`ID ${sel.id} envanterde yok (0–2595).`, `ID ${sel.id} is not in the inventory (0–2595).`)}</span>}
               {invSel && invRes && (
-                <SiteCard title={`Envanter ID ${invSel.polygon_id}`} cls={invRes.cls} text={explain(invRes.cls, invRes.pga, invSel.ky_g, invRes.dn)} rows={[
-                  ["Koordinat", `${fmt(invSel.lat, 4)}, ${fmt(invSel.lon, 4)}`],
-                  ["Alan", `${fmt(invSel.area_ha, 2)} ha`],
-                  ["Eğim", `${fmt(invSel.slope, 1)}°`],
-                  ["PGA (senaryo)", `${fmt(invRes.pga)} g`],
-                  ["Kritik ivme Kᵧ", `${fmt(invSel.ky_g)} g`],
-                  ["Kayma Dₙ", `${fmt(invRes.dn, 1)} cm`],
-                  ["Statik FS", fmt(invSel.fs)],
-                  ["2023 kırığına", `${fmt(invSel.dist_rupture_km, 1)} km`],
-                  ["Aktif faya", `${fmt(invSel.dist_fault_km, 1)} km`],
-                  ["Tahmini tip", invSel.shape_type],
+                <SiteCard title={t(`Envanter ID ${invSel.polygon_id}`, `Inventory ID ${invSel.polygon_id}`)} cls={invRes.cls} text={explain(invRes.cls, invRes.pga, invSel.ky_g, invRes.dn, lang)} rows={[
+                  [t("Koordinat", "Coordinate"), `${fmt(invSel.lat, 4)}, ${fmt(invSel.lon, 4)}`],
+                  [t("Alan", "Area"), `${fmt(invSel.area_ha, 2)} ha`],
+                  [t("Eğim", "Slope"), `${fmt(invSel.slope, 1)}°`],
+                  [t("PGA (senaryo)", "PGA (scenario)"), `${fmt(invRes.pga)} g`],
+                  [t("Kritik ivme Kᵧ", "Critical accel. Kᵧ"), `${fmt(invSel.ky_g)} g`],
+                  [t("Kayma Dₙ", "Displacement Dₙ"), `${fmt(invRes.dn, 1)} cm`],
+                  [t("Statik FS", "Static FS"), fmt(invSel.fs)],
+                  [t("2023 kırığına", "To 2023 rupture"), `${fmt(invSel.dist_rupture_km, 1)} km`],
+                  [t("Aktif faya", "To active fault"), `${fmt(invSel.dist_fault_km, 1)} km`],
+                  [t("Tahmini tip", "Inferred type"), tb(invSel.shape_type)],
                 ]} />
               )}
-              {sel?.kind === "pt" && ptBusy && <Spinner label="Nokta hesaplanıyor…" />}
+              {sel?.kind === "pt" && ptBusy && <Spinner label={t("Nokta hesaplanıyor…", "Computing point…")} />}
               {sel?.kind === "pt" && !ptBusy && ptErr && <span className="text-rose-500">{ptErr}</span>}
               {sel?.kind === "pt" && !ptBusy && pt && (
-                <SiteCard title="Seçilen nokta" cls={pt.cls} text={explain(pt.cls, pt.scenPga, pt.ky, pt.dn_cm)} rows={[
-                  ["Koordinat", `${fmt(pt.lat, 4)}, ${fmt(pt.lon, 4)}`],
-                  ["Eğim", `${fmt(pt.slope, 1)}°`],
-                  ["Yükselti", `${fmt(pt.elevation, 0)} m`],
-                  ["Litoloji", pt.litho_name],
-                  ["PGA (senaryo)", `${fmt(pt.scenPga)} g`],
-                  ["Kritik ivme Kᵧ", `${fmt(pt.ky)} g`],
-                  ["Kayma Dₙ", `${fmt(pt.dn_cm, 1)} cm`],
-                  ["Dijital ikiz (PINN) P", `%${Math.round(pt.p * 100)}`],
+                <SiteCard title={t("Seçilen nokta", "Selected point")} cls={pt.cls} text={explain(pt.cls, pt.scenPga, pt.ky, pt.dn_cm, lang)} rows={[
+                  [t("Koordinat", "Coordinate"), `${fmt(pt.lat, 4)}, ${fmt(pt.lon, 4)}`],
+                  [t("Eğim", "Slope"), `${fmt(pt.slope, 1)}°`],
+                  [t("Yükselti", "Elevation"), `${fmt(pt.elevation, 0)} m`],
+                  [t("Litoloji", "Lithology"), lithoName(pt.litho_name, lang)],
+                  [t("PGA (senaryo)", "PGA (scenario)"), `${fmt(pt.scenPga)} g`],
+                  [t("Kritik ivme Kᵧ", "Critical accel. Kᵧ"), `${fmt(pt.ky)} g`],
+                  [t("Kayma Dₙ", "Displacement Dₙ"), `${fmt(pt.dn_cm, 1)} cm`],
+                  [t("Dijital ikiz (PINN) P", "Digital twin (PINN) P"), en ? `${Math.round(pt.p * 100)}%` : `%${Math.round(pt.p * 100)}`],
                 ]} />
               )}
             </div>
@@ -493,7 +513,8 @@ export default function TwinMap() {
 }
 
 function SiteCard({ title, cls, text, rows }: { title: string; cls: Cls; text: string; rows: [string, string][] }) {
-  const c = TRIGGER_CLASSES[cls];
+  const { lang } = useLang();
+  const c = triggerClasses(lang)[cls];
   return (
     <div>
       <div className="flex items-center justify-between gap-2">

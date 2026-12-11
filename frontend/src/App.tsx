@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import ConnectionBanner from "./components/ConnectionBanner";
 import Spinner from "./components/Spinner";
 import Overview from "./pages/Overview";
+import { useLang } from "./i18n";
 
 // ağır sayfalar (recharts/leaflet) tembel yüklenir → küçük ilk paket
 const Predictor = lazy(() => import("./pages/Predictor"));
@@ -18,9 +19,10 @@ const Classes = lazy(() => import("./pages/Classes"));
 const TwinMap = lazy(() => import("./pages/TwinMap"));
 
 function PageFallback() {
+  const { t } = useLang();
   return (
     <div className="flex min-h-[50vh] items-center justify-center">
-      <Spinner label="Sayfa yükleniyor…" />
+      <Spinner label={t("Sayfa yükleniyor…", "Loading page…")} />
     </div>
   );
 }

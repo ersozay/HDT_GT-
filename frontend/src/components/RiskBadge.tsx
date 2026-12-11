@@ -1,13 +1,16 @@
+import { useLang } from "../i18n";
+
 export default function RiskBadge({ p, threshold = 0.49 }: { p: number; threshold?: number }) {
+  const { t } = useLang();
   let label: string, cls: string;
   if (p >= 0.75) {
-    label = "Yüksek Risk";
+    label = t("Yüksek Risk", "High Risk");
     cls = "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-200";
   } else if (p >= threshold) {
-    label = "Orta Risk";
+    label = t("Orta Risk", "Medium Risk");
     cls = "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200";
   } else {
-    label = "Düşük Risk";
+    label = t("Düşük Risk", "Low Risk");
     cls = "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200";
   }
   return (

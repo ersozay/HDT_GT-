@@ -26,7 +26,8 @@ import {
 import { Card, CardTitle } from "../components/Card";
 import RiskBadge from "../components/RiskBadge";
 import Spinner from "../components/Spinner";
-import { TRIGGER_CLASSES, CLASS_IDS } from "../triggerClasses";
+import { TRIGGER_CLASSES, CLASS_IDS, triggerClasses } from "../triggerClasses";
+import { useLang, numLocale, lithoName } from "../i18n";
 
 // Leaflet varsayılan ikon yolu düzeltmesi (Vite)
 import markerIcon from "leaflet/dist/images/marker-icon.png";
@@ -52,6 +53,12 @@ function ClickHandler({ onClick }: { onClick: (lat: number, lon: number) => void
 }
 
 export default function MapView() {
+  const { lang, t, tb } = useLang();
+  const en = lang === "en";
+  const TC = triggerClasses(lang);
+  // Leaflet tooltip'leri hover anında okunur → güncel dil ref'ten
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const [meta, setMeta] = useState<MapMeta | null>(null);
   const [opacity, setOpacity] = useState(0.7);
   const [showOverlay, setShowOverlay] = useState(true);
@@ -142,7 +149,7 @@ export default function MapView() {
   if (!meta) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <Spinner label="Harita yükleniyor…" />
+        <Spinner label={t("Harita yükleniyor…", "Loading map…")} />
       </div>
     );
   }
@@ -153,12 +160,17 @@ export default function MapView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Bölgesel Duyarlılık Haritası
+          {t("Bölgesel Duyarlılık Haritası", "Regional Susceptibility Map")}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Renkli katman, PINN modelinin ürettiği heyelan duyarlılığıdır (kırmızı =
-          yüksek). Herhangi bir konuma <strong>tıklayarak</strong> anlık tahmin
-          alın.
+          {en ? (
+            <>The coloured layer is the landslide susceptibility produced by the PINN model (red = high).
+            <strong> Click</strong> anywhere for an instant prediction.</>
+          ) : (
+            <>Renkli katman, PINN modelinin ürettiği heyelan duyarlılığıdır (kırmızı =
+            yüksek). Herhangi bir konuma <strong>tıklayarak</strong> anlık tahmin
+            alın.</>
+          )}
         </p>
       </div>
 
@@ -177,14 +189,14 @@ export default function MapView() {
               style={{ height: "520px", width: "100%" }}
               scrollWheelZoom
             >
-              <LayersControl position="topright">
-                <LayersControl.BaseLayer checked name="Topografik">
+              <LayersControl position="topright" key={lang}>
+                <LayersControl.BaseLayer checked name={t("Topografik", "Topographic")}>
                   <TileLayer
                     url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
                     attribution="© OpenTopoMap"
                   />
                 </LayersControl.BaseLayer>
-                <LayersControl.BaseLayer name="Sokak (OSM)">
+                <LayersControl.BaseLayer name={t("Sokak (OSM)", "Street (OSM)")}>
                   <TileLayer
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     attribution="© OpenStreetMap"
@@ -192,7 +204,7 @@ export default function MapView() {
                 </LayersControl.BaseLayer>
 
                 {/* Litoloji — kategorik renk katmanı (istek 10) */}
-                <LayersControl.Overlay name="Litoloji (kategorik)">
+                <LayersControl.Overlay name={t("Litoloji (kategorik)", "Lithology (categorical)")}>
                   <ImageOverlay
                     url={api.lithologyOverlayUrl()}
                     bounds={bounds}
@@ -201,7 +213,7 @@ export default function MapView() {
                 </LayersControl.Overlay>
 
                 {inventory && (
-                  <LayersControl.Overlay checked name="Heyelan envanteri (Kocaman 2025)">
+                  <LayersControl.Overlay checked name={t("Heyelan envanteri (Kocaman 2025)", "Landslide inventory (Kocaman 2025)")}>
                     <GeoJSON
                       ref={invRef}
                       data={inventory}
@@ -212,10 +224,11 @@ export default function MapView() {
                         layer.bindTooltip(
                           () => {
                             const c = classOf.get(String(p.id ?? ""));
+                            const L2 = langRef.current;
                             return (
-                              `Heyelan ${p.id ?? ""} · ${Math.round(p.area_m2 ?? 0).toLocaleString("tr-TR")} m²` +
+                              `${L2 === "en" ? "Landslide" : "Heyelan"} ${p.id ?? ""} · ${Math.round(p.area_m2 ?? 0).toLocaleString(numLocale(L2))} m²` +
                               (p.dn_th_cm != null ? ` · Dₙ ${p.dn_th_cm.toFixed(1)} cm` : "") +
-                              (c ? ` · ${TRIGGER_CLASSES[c].label}` : "")
+                              (c ? ` · ${triggerClasses(L2)[c].label}` : "")
                             );
                           },
                           { sticky: true },
@@ -225,7 +238,7 @@ export default function MapView() {
                   </LayersControl.Overlay>
                 )}
                 {faults && (
-                  <LayersControl.Overlay checked name="Faylar + 2023 kırılması">
+                  <LayersControl.Overlay checked name={t("Faylar + 2023 kırılması", "Faults + 2023 rupture")}>
                     <GeoJSON
                       data={faults}
                       style={(f) =>
@@ -236,9 +249,12 @@ export default function MapView() {
                       onEachFeature={(f, layer) => {
                         const p = f.properties as { kind?: string; slip_type?: string };
                         layer.bindTooltip(
-                          p.kind === "rupture_2023"
-                            ? "6 Şubat 2023 kırılması (USGS)"
-                            : `Aktif fay (GEM)${p.slip_type ? " · " + p.slip_type : ""}`,
+                          () => {
+                            const e2 = langRef.current === "en";
+                            return p.kind === "rupture_2023"
+                              ? (e2 ? "6 February 2023 rupture (USGS)" : "6 Şubat 2023 kırılması (USGS)")
+                              : `${e2 ? "Active fault" : "Aktif fay"} (GEM)${p.slip_type ? " · " + p.slip_type : ""}`;
+                          },
                           { sticky: true },
                         );
                       }}
@@ -246,7 +262,7 @@ export default function MapView() {
                   </LayersControl.Overlay>
                 )}
                 {stations && (
-                  <LayersControl.Overlay name="AFAD ivme istasyonları (ESM)">
+                  <LayersControl.Overlay name={t("AFAD ivme istasyonları (ESM)", "AFAD strong-motion stations (ESM)")}>
                     <>
                       {stations.features.map((f) => {
                         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
@@ -275,13 +291,13 @@ export default function MapView() {
                   </LayersControl.Overlay>
                 )}
 
-                <LayersControl.Overlay name="Duyarlılık — 6 Şubat 2023 zemin nemiyle (yağış senaryosu)">
+                <LayersControl.Overlay name={t("Duyarlılık — 6 Şubat 2023 zemin nemiyle (yağış senaryosu)", "Susceptibility — with 6 Feb 2023 soil moisture (rainfall scenario)")}>
                   <ImageOverlay url="/api/map/overlay_wet.png" bounds={bounds} opacity={0.8} />
                 </LayersControl.Overlay>
 
                 {/* Yağış — yalnız görsel bağlam (istek 9) */}
                 {rain?.available && (
-                  <LayersControl.Overlay name="Yağış (CHIRPS · görsel)">
+                  <LayersControl.Overlay name={t("Yağış (CHIRPS · görsel)", "Rainfall (CHIRPS · visual)")}>
                     <ImageOverlay
                       url={api.rainfallOverlayUrl()}
                       bounds={(rain.bounds ?? bounds) as [[number, number], [number, number]]}
@@ -320,7 +336,7 @@ export default function MapView() {
                 <Marker position={[pick.lat, pick.lon]}>
                   <Popup>
                     {loading ? (
-                      <Spinner label="Tahmin…" />
+                      <Spinner label={t("Tahmin…", "Predicting…")} />
                     ) : pt ? (
                       <div className="space-y-1 text-xs">
                         <div className="font-semibold">
@@ -328,17 +344,17 @@ export default function MapView() {
                         </div>
                         {pt.in_bounds ? (
                           <>
-                            <div>P(heyelan): <b>{(pt.p * 100).toFixed(0)}%</b></div>
-                            <div>Eğim: {pt.slope.toFixed(1)}° · PGA: {pt.pga.toFixed(2)}g</div>
-                            <div>Litoloji: {pt.litho_name}</div>
+                            <div>{t("P(heyelan)", "P(landslide)")}: <b>{(pt.p * 100).toFixed(0)}%</b></div>
+                            <div>{t("Eğim", "Slope")}: {pt.slope.toFixed(1)}° · PGA: {pt.pga.toFixed(2)}g</div>
+                            <div>{t("Litoloji", "Lithology")}: {lithoName(pt.litho_name, lang)}</div>
                             <div>Kᵧ: {pt.ky.toFixed(3)}g · Dₙ: {pt.dn_cm.toFixed(1)}cm</div>
                           </>
                         ) : (
-                          <div className="text-rose-600">Çalışma alanı dışında</div>
+                          <div className="text-rose-600">{t("Çalışma alanı dışında", "Outside the study area")}</div>
                         )}
                       </div>
                     ) : (
-                      <div className="text-xs text-rose-600">Veri alınamadı</div>
+                      <div className="text-xs text-rose-600">{t("Veri alınamadı", "No data")}</div>
                     )}
                   </Popup>
                 </Marker>
@@ -350,7 +366,7 @@ export default function MapView() {
         {/* Kontrol + sonuç paneli */}
         <div className="space-y-4">
           <Card>
-            <CardTitle hint="Katman ayarları">Görünüm</CardTitle>
+            <CardTitle hint={t("Katman ayarları", "Layer settings")}>{t("Görünüm", "View")}</CardTitle>
             <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox"
@@ -358,11 +374,11 @@ export default function MapView() {
                 onChange={(e) => setShowOverlay(e.target.checked)}
                 className="accent-brand-500"
               />
-              Duyarlılık katmanı
+              {t("Duyarlılık katmanı", "Susceptibility layer")}
             </label>
             <div className="mt-4">
               <div className="mb-1 flex justify-between text-sm">
-                <span className="font-medium text-slate-600 dark:text-slate-300">Opaklık</span>
+                <span className="font-medium text-slate-600 dark:text-slate-300">{t("Opaklık", "Opacity")}</span>
                 <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                   {Math.round(opacity * 100)}%
                 </span>
@@ -380,7 +396,7 @@ export default function MapView() {
             {/* renk skalası — sayısal */}
             <div className="mt-5">
               <div className="mb-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Heyelan duyarlılığı P
+                {t("Heyelan duyarlılığı P", "Landslide susceptibility P")}
               </div>
               <div className="h-3 w-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-600" />
               <div className="mt-1 flex justify-between text-[11px] tabular-nums text-slate-400">
@@ -390,40 +406,46 @@ export default function MapView() {
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
                 <span className="inline-block h-0 w-4 border-t-2 border-dashed border-brand-500" />
-                Çalışma alanı sınırı
+                {t("Çalışma alanı sınırı", "Study area boundary")}
               </div>
             </div>
             <p className="mt-4 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-              Sağ üstteki katman seçiciden envanter, faylar, 2023 kırılması, ivme
-              istasyonları, litoloji ve yağış katmanlarını açıp kapatabilirsiniz.
+              {t(
+                "Sağ üstteki katman seçiciden envanter, faylar, 2023 kırılması, ivme istasyonları, litoloji ve yağış katmanlarını açıp kapatabilirsiniz.",
+                "Use the layer switcher at the top right to toggle the inventory, faults, 2023 rupture, strong-motion stations, lithology and rainfall layers.",
+              )}
             </p>
           </Card>
 
           {classOf.size > 0 && (
             <Card>
-              <CardTitle hint="PGA ↔ kritik ivme Kᵧ ve Newmark Dₙ (scripts/25)">Deprem Tetikleme Sınıfı</CardTitle>
+              <CardTitle hint={t("PGA ↔ kritik ivme Kᵧ ve Newmark Dₙ (scripts/25)", "PGA ↔ critical acceleration Kᵧ and Newmark Dₙ (scripts/25)")}>{t("Deprem Tetikleme Sınıfı", "Seismic Trigger Class")}</CardTitle>
               <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={showClasses} onChange={(e) => setShowClasses(e.target.checked)} />
-                Poligonları sınıfa göre renklendir
+                {t("Poligonları sınıfa göre renklendir", "Colour polygons by class")}
               </label>
               <ul className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 {CLASS_IDS.map((k) => (
                   <li key={k} className="flex items-center gap-2">
-                    <span className="inline-block h-3 w-3 rounded-sm" style={{ background: TRIGGER_CLASSES[k].color }} />
-                    {TRIGGER_CLASSES[k].label} <span className="text-slate-400">({TRIGGER_CLASSES[k].rule})</span>
+                    <span className="inline-block h-3 w-3 rounded-sm" style={{ background: TC[k].color }} />
+                    {TC[k].label} <span className="text-slate-400">({TC[k].rule})</span>
                   </li>
                 ))}
               </ul>
               <p className="mt-3 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-                Simülasyon oynatılırken renkler anlık Dₙ'yi gösterir. Ayrıntılar <a href="/classes" className="underline">Sınıflandırma</a> sayfasında.
+                {en ? (
+                  <>While the simulation plays, colours show the instantaneous Dₙ. Details on the <a href="/classes" className="underline">Classification</a> page.</>
+                ) : (
+                  <>Simülasyon oynatılırken renkler anlık Dₙ'yi gösterir. Ayrıntılar <a href="/classes" className="underline">Sınıflandırma</a> sayfasında.</>
+                )}
               </p>
             </Card>
           )}
 
           {sim && (
             <Card>
-              <CardTitle hint="Gerçek AFAD ivme kayıtları · rijit-blok Newmark (zaman-tanım)">
-                Kayma Simülasyonu
+              <CardTitle hint={t("Gerçek AFAD ivme kayıtları · rijit-blok Newmark (zaman-tanım)", "Real AFAD acceleration records · rigid-block Newmark (time domain)")}>
+                {t("Kayma Simülasyonu", "Slide Simulation")}
               </CardTitle>
               <div className="flex items-center gap-2">
                 <button
@@ -433,7 +455,7 @@ export default function MapView() {
                     setPlaying((p) => !p);
                   }}
                 >
-                  {playing ? "Duraklat" : frame >= 0 ? "Devam / Yeniden" : "Depremi oynat"}
+                  {playing ? t("Duraklat", "Pause") : frame >= 0 ? t("Devam / Yeniden", "Resume / Replay") : t("Depremi oynat", "Play earthquake")}
                 </button>
                 {frame >= 0 && (
                   <button
@@ -443,7 +465,7 @@ export default function MapView() {
                       setFrame(-1);
                     }}
                   >
-                    Kapat
+                    {t("Kapat", "Close")}
                   </button>
                 )}
               </div>
@@ -467,7 +489,7 @@ export default function MapView() {
                       <b className="text-rose-600 dark:text-rose-300">
                         {sim.history_cm.filter((h) => h[frame] >= sim.dn_threshold_cm).length}
                       </b>{" "}
-                      / {sim.polygon_ids.length} poligon
+                      / {sim.polygon_ids.length} {t("poligon", "polygons")}
                     </span>
                   </div>
                 </div>
@@ -475,28 +497,29 @@ export default function MapView() {
               <ul className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: SIM_COLORS[0] }} />Dₙ &lt; 1 cm</li>
                 <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: SIM_COLORS[1] }} />1–10 cm</li>
-                <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: SIM_COLORS[2] }} />≥ 10 cm (tetiklendi)</li>
+                <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: SIM_COLORS[2] }} />{t("≥ 10 cm (tetiklendi)", "≥ 10 cm (triggered)")}</li>
               </ul>
               <p className="mt-3 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-                Her poligonda en yakın AFAD istasyonunun kaydı, poligonun ShakeMap PGA&apos;sına
-                ölçeklendi. Sonda poligonların %{(100 * sim.summary.share_triggered_10cm).toFixed(0)}&apos;i 10 cm&apos;yi
-                aşıyor; %{(100 * sim.summary.share_pazarcik_dominant).toFixed(0)}&apos;inde Pazarcık depremi belirleyici.
+                {t(
+                  `Her poligonda en yakın AFAD istasyonunun kaydı, poligonun ShakeMap PGA'sına ölçeklendi. Sonda poligonların %${(100 * sim.summary.share_triggered_10cm).toFixed(0)}'i 10 cm'yi aşıyor; %${(100 * sim.summary.share_pazarcik_dominant).toFixed(0)}'inde Pazarcık depremi belirleyici.`,
+                  `For each polygon, the record of the nearest AFAD station was scaled to the polygon's ShakeMap PGA. At the end, ${(100 * sim.summary.share_triggered_10cm).toFixed(0)}% of polygons exceed 10 cm; the Pazarcık earthquake dominates in ${(100 * sim.summary.share_pazarcik_dominant).toFixed(0)}%.`,
+                )}
               </p>
             </Card>
           )}
 
           {layerList.length > 0 && (
             <Card>
-              <CardTitle hint="Açık kaynak koşullandırıcılar ve yer hareketi">Ek Katman</CardTitle>
+              <CardTitle hint={t("Açık kaynak koşullandırıcılar ve yer hareketi", "Open-source conditioning factors and ground motion")}>{t("Ek Katman", "Extra Layer")}</CardTitle>
               <select
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 value={extra}
                 onChange={(e) => setExtra(e.target.value)}
               >
-                <option value="">— Yok —</option>
+                <option value="">{t("— Yok —", "— None —")}</option>
                 {layerList.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.title}
+                    {tb(l.title)}
                   </option>
                 ))}
               </select>
@@ -520,13 +543,13 @@ export default function MapView() {
                       {extraMeta.legend?.map((l) => (
                         <li key={l.code} className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                           <span className="inline-block h-3 w-3 rounded-sm ring-1 ring-black/10" style={{ backgroundColor: l.color }} />
-                          {l.label}
+                          {tb(l.label)}
                         </li>
                       ))}
                     </ul>
                   )}
                   <label className="block text-xs text-slate-500 dark:text-slate-400">
-                    Opaklık {Math.round(extraOpacity * 100)}%
+                    {t("Opaklık", "Opacity")} {Math.round(extraOpacity * 100)}%
                     <input
                       type="range"
                       className="input-range mt-1"
@@ -537,7 +560,7 @@ export default function MapView() {
                       onChange={(e) => setExtraOpacity(Number(e.target.value))}
                     />
                   </label>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">Kaynak: {extraMeta.source}</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">{t("Kaynak", "Source")}: {tb(extraMeta.source)}</p>
                 </div>
               )}
             </Card>
@@ -546,7 +569,7 @@ export default function MapView() {
           {/* Kategorik litoloji lejantı (istek 10) */}
           {legend.length > 0 && (
             <Card>
-              <CardTitle hint={`${legend.length} sınıf`}>Litoloji Lejantı</CardTitle>
+              <CardTitle hint={t(`${legend.length} sınıf`, `${legend.length} classes`)}>{t("Litoloji Lejantı", "Lithology Legend")}</CardTitle>
               <ul className="space-y-1.5">
                 {legend.map((l) => (
                   <li key={l.id} className="flex items-center gap-2 text-xs">
@@ -555,21 +578,23 @@ export default function MapView() {
                       style={{ backgroundColor: l.color }}
                     />
                     <span className="text-slate-600 dark:text-slate-300">
-                      {l.description}
+                      {lithoName(l.description, lang)}
                     </span>
                   </li>
                 ))}
               </ul>
               <p className="mt-3 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-                Litoloji proxy (Macrostrat, MTA değil) — rasterda gerçekte bulunan
-                sınıflar gösterilir.
+                {t(
+                  "Litoloji proxy (Macrostrat, MTA değil) — rasterda gerçekte bulunan sınıflar gösterilir.",
+                  "Lithology proxy (Macrostrat, not MTA) — only classes actually present in the raster are shown.",
+                )}
               </p>
             </Card>
           )}
 
           {/* Yağış — dürüst not (istek 9) */}
           <Card>
-            <CardTitle hint="CHIRPS-2.0">Yağış Katmanı</CardTitle>
+            <CardTitle hint="CHIRPS-2.0">{t("Yağış Katmanı", "Rainfall Layer")}</CardTitle>
             {rain?.available ? (
               <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
                 <div className="h-3 w-full rounded-full bg-gradient-to-r from-sky-100 via-sky-400 to-sky-800" />
@@ -578,21 +603,25 @@ export default function MapView() {
                   <span>{rain.vmax?.toFixed(0)} {rain.unit ?? "mm"}</span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
-                  Yalnızca görsel bağlam — PINN modeline <b>girmez</b>. Model yağış
-                  olmadan eğitildi.
+                  {en ? (
+                    <>Visual context only — it does <b>not</b> enter the PINN model. The model was trained without rainfall.</>
+                  ) : (
+                    <>Yalnızca görsel bağlam — PINN modeline <b>girmez</b>. Model yağış
+                    olmadan eğitildi.</>
+                  )}
                 </p>
               </div>
             ) : (
               <p className="text-xs text-slate-400 dark:text-slate-500">
-                Yağış rasteri mevcut değil. Uygulama yağış katmanı olmadan çalışır.
+                {t("Yağış rasteri mevcut değil. Uygulama yağış katmanı olmadan çalışır.", "No rainfall raster available. The app works without the rainfall layer.")}
               </p>
             )}
           </Card>
 
           <Card>
-            <CardTitle hint="Son seçilen konum">Nokta Tahmini</CardTitle>
+            <CardTitle hint={t("Son seçilen konum", "Last selected location")}>{t("Nokta Tahmini", "Point Prediction")}</CardTitle>
             {loading ? (
-              <Spinner label="Hesaplanıyor…" />
+              <Spinner label={t("Hesaplanıyor…", "Computing…")} />
             ) : pt && pt.in_bounds ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -602,34 +631,34 @@ export default function MapView() {
                   <RiskBadge p={pt.p} threshold={pt.threshold} />
                 </div>
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <Info k="Eğim" v={`${pt.slope.toFixed(1)}°`} />
-                  <Info k="Yükseklik" v={`${pt.elevation.toFixed(0)} m`} />
+                  <Info k={t("Eğim", "Slope")} v={`${pt.slope.toFixed(1)}°`} />
+                  <Info k={t("Yükseklik", "Elevation")} v={`${pt.elevation.toFixed(0)} m`} />
                   <Info k="PGA" v={`${pt.pga.toFixed(2)} g`} />
-                  <Info k="Bakı" v={`${pt.aspect.toFixed(0)}°`} />
+                  <Info k={t("Bakı", "Aspect")} v={`${pt.aspect.toFixed(0)}°`} />
                   <Info k="Kᵧ" v={`${pt.ky.toFixed(3)} g`} />
                   <Info k="Dₙ" v={`${pt.dn_cm.toFixed(1)} cm`} />
                 </dl>
                 <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-                  {pt.litho_name}
+                  {lithoName(pt.litho_name, lang)}
                 </div>
                 {pt.layers && (
                   <dl className="grid grid-cols-2 gap-2 text-sm">
-                    {pt.layers.dist_fault_km != null && <Info k="Faya uzaklık" v={`${pt.layers.dist_fault_km.toFixed(1)} km`} />}
-                    {pt.layers.dist_rupture_km != null && <Info k="2023 kırılması" v={`${pt.layers.dist_rupture_km.toFixed(1)} km`} />}
+                    {pt.layers.dist_fault_km != null && <Info k={t("Faya uzaklık", "Distance to fault")} v={`${pt.layers.dist_fault_km.toFixed(1)} km`} />}
+                    {pt.layers.dist_rupture_km != null && <Info k={t("2023 kırılması", "2023 rupture")} v={`${pt.layers.dist_rupture_km.toFixed(1)} km`} />}
                     {pt.layers.vs30 != null && <Info k="Vs30" v={`${pt.layers.vs30.toFixed(0)} m/s`} />}
                     {pt.layers.pgv_cms != null && <Info k="PGV" v={`${pt.layers.pgv_cms.toFixed(0)} cm/s`} />}
-                    {pt.layers.tri_m != null && <Info k="Pürüzlülük (TRI)" v={`${pt.layers.tri_m.toFixed(1)} m`} />}
-                    {pt.layers.clay_pct != null && <Info k="Kil" v={`%${pt.layers.clay_pct.toFixed(0)}`} />}
+                    {pt.layers.tri_m != null && <Info k={t("Pürüzlülük (TRI)", "Roughness (TRI)")} v={`${pt.layers.tri_m.toFixed(1)} m`} />}
+                    {pt.layers.clay_pct != null && <Info k={t("Kil", "Clay")} v={en ? `${pt.layers.clay_pct.toFixed(0)}%` : `%${pt.layers.clay_pct.toFixed(0)}`} />}
                   </dl>
                 )}
               </div>
             ) : pt && !pt.in_bounds ? (
               <p className="text-sm text-rose-600 dark:text-rose-300">
-                Seçilen konum çalışma alanı dışında.
+                {t("Seçilen konum çalışma alanı dışında.", "The selected location is outside the study area.")}
               </p>
             ) : (
               <p className="text-sm text-slate-400 dark:text-slate-500">
-                Haritada bir noktaya tıklayın.
+                {t("Haritada bir noktaya tıklayın.", "Click a point on the map.")}
               </p>
             )}
           </Card>

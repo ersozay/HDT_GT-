@@ -1,13 +1,15 @@
 import { useTheme } from "../theme";
+import { useLang } from "../i18n";
 
 export default function ThemeToggle() {
   const { theme, toggle } = useTheme();
+  const { t } = useLang();
   const isDark = theme === "dark";
   return (
     <button
       onClick={toggle}
-      title={isDark ? "Aydınlık moda geç" : "Koyu moda geç"}
-      aria-label="Tema değiştir"
+      title={isDark ? t("Aydınlık moda geç", "Switch to light mode") : t("Koyu moda geç", "Switch to dark mode")}
+      aria-label={t("Tema değiştir", "Toggle theme")}
       className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
     >
       {isDark ? (
